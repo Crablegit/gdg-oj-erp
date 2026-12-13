@@ -75,7 +75,7 @@ Dùng quy mô vừa đủ. Khi trình bày hồ sơ hư cấu hoặc dữ liệu
 
 ## Chạy và kiểm tra
 
-- Trên máy gốc, ERP ở `127.0.0.1:18766`. OJ ở `127.0.0.1:18765`, chuyển tiếp tới cổng `8000` của máy ảo Debian; `start-oj.ps1` bật máy ảo QEMU đã chuẩn bị riêng. Trên máy mới, cài Debian 12 theo README rồi tạo chuyển tiếp cổng. Điểm nối ERP với OJ nằm ở `erp/center/oj.py`.
+- Trên máy gốc, ERP ở `127.0.0.1:18766`. OJ ở `127.0.0.1:18765`, chuyển tiếp tới cổng `8000` của máy ảo Debian; `start-oj.ps1` bật máy ảo QEMU đã chuẩn bị riêng. Trên máy Windows không có máy ảo QEMU, OJ chạy trong WSL2: distro `GDG-OJ` (Debian 12, dựng bằng `debootstrap` vì Debian của WSL là bản 13), cài bằng `deploy/install.sh`; nginx nghe thêm cổng `18765` để ERP đọc được. Bật bằng `start-oj-wsl.ps1`, tắt bằng `wsl --terminate GDG-OJ`. Mật khẩu `hocsinh` và `giaovien` của bản này chép ra `.local/oj-wsl/accounts.json`. Trên máy mới, cài Debian 12 theo README rồi tạo chuyển tiếp cổng. Điểm nối ERP với OJ nằm ở `erp/center/oj.py`.
 - Chạy ERP trong terminal bằng `start-erp.ps1`, không chạy qua khung xem trước của ứng dụng Claude (xem [Bài học khi vận hành](#bài-học-khi-vận-hành)).
 - `python erp/manage.py test center` chạy bộ kiểm thử ERP trên cơ sở dữ liệu thử nghiệm. Đặt `GDG_ERP_STATE` để tách luôn thư mục trạng thái khi chạy thử.
 - `python verify_catalog.py` kiểm tra bộ lọc và catalog OJ. `python verify.py` gửi bài thật để kiểm tra worker và bảng điểm, nên chạy trên OJ thử nghiệm. Kiểm tra lại khi đổi trình biên dịch, bộ test hoặc cách chấm.
@@ -103,9 +103,11 @@ Dùng quy mô vừa đủ. Khi trình bày hồ sơ hư cấu hoặc dữ liệu
 - **11/12/2026, nhận xét theo kỳ:** migration `0015` chạy trên Supabase, bảng đổi tên thành `erp.center_studentfeedback`, 30 nhận xét cũ còn nguyên với kỳ `month`, RLS vẫn bật. Công bố thử một nhận xét tuần thì báo cáo hiện "Tuần 07/12 – 13/12/2026" (đã xóa bản thử). Bản demo SQLite cũng đã migrate. Bản nháp theo kỳ chạy từ terminal mất khoảng 3 giây.
 - **12/12/2026, tài liệu trung tâm:** bản nháp tháng 11 bằng `gemini-3.5-flash-lite` dùng đúng hướng dẫn trung tâm ("đề nghị phụ huynh trao đổi để sắp xếp học bù") và tỉ lệ có mặt so với lớp (78% so với 25%). 60 kiểm thử đạt.
 
+- **13/12/2026, OJ trên WSL2:** `install.sh` chạy hết trên Debian 12.15; sáu dịch vụ mariadb, memcached, nginx, gdg-web, gdg-bridge, gdg-worker đều `active`, worker báo `Judge "gdgjudge" online`. Từ Windows, `http://127.0.0.1:18765/` trả 200 và `/api/v2/user/hocsinh` trả id 2. Ghép hồ sơ ERP 31 với `hocsinh` qua `find_account` trên Supabase; trang `/students/31/oj/` hiện đúng tên. OJ vẫn trả 200 sau thời gian WSL thường tự tắt distro. Sau đó tạo 29 tài khoản OJ cho các học sinh còn lại (tên đăng nhập = họ tên không dấu + mã hồ sơ ERP, ví dụ `trandangdat2`; mật khẩu ngẫu nhiên trong `.local/oj-wsl/students.json`) và ghép qua `find_account`: 29/29 thành công, trang liên kết của cả 29 em hiện đúng tên, đăng nhập OJ bằng một tài khoản mới thành công.
+
 ## Còn cần làm hoặc xác minh
 
-- OJ chưa chạy trên máy hiện tại (cần máy ảo hoặc VPS Debian 12), nên các tiêu chí lấy từ OJ còn trống và bộ chấm chưa được kiểm tra lại.
+- OJ chạy trong WSL2 từ 13/12/2026 và cả 30 học sinh giả đã ghép tài khoản OJ, nhưng chưa ai nộp bài, nên tiêu chí lấy từ OJ vẫn chưa có số liệu. Bộ chấm chưa được kiểm tra lại bằng `verify.py`.
 - Chất lượng câu chữ của Gemini trên dữ liệu thật có OJ. Bản nháp có thể sai chính tả nhẹ (đã gặp "nấc" thay cho "nốt"), nên gia sư vẫn phải đọc lại trước khi gửi.
 - Giáo trình trong `erp/center/knowledge/` là bản mẫu; nhóm cần rà lại cho đúng chương trình thật.
 
