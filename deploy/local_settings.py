@@ -9,6 +9,14 @@ TIME_ZONE = DEFAULT_USER_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 LANGUAGE_CODE = 'vi'
 DEFAULT_USER_LANGUAGE = 'PY3'
 REGISTRATION_OPEN = True
+# Public host names (one per line or space separated, e.g. ".trycloudflare.com" for a Cloudflare Tunnel).
+# When this file exists the OJ is reachable from the Internet, so self-registration is closed.
+public_hosts = Path('/etc/gdg-oj/public-hosts')
+if public_hosts.is_file():
+    PUBLIC_HOSTS = public_hosts.read_text().split()
+    ALLOWED_HOSTS += PUBLIC_HOSTS
+    CSRF_TRUSTED_ORIGINS = ['https://' + ('*' + h if h.startswith('.') else h) for h in PUBLIC_HOSTS]
+    REGISTRATION_OPEN = False
 ROOT_URLCONF = 'gdg_urls'
 INSTALLED_APPS += ('gdg_catalog',)
 DATABASES = {'default': {

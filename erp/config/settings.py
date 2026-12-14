@@ -26,6 +26,11 @@ if not secret_path.exists():
 SECRET_KEY = secret_path.read_text(encoding="ascii")
 DEBUG = False
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]"]
+# Extra public host names, e.g. ".trycloudflare.com" when the ERP is shared through a Cloudflare Tunnel.
+# A leading dot also matches every subdomain. The tunnel serves HTTPS, so those origins are trusted for CSRF.
+PUBLIC_HOSTS = os.environ.get("GDG_ERP_PUBLIC_HOSTS", read_env_file(ENV_FILE).get("GDG_ERP_PUBLIC_HOSTS", "")).split()
+ALLOWED_HOSTS += PUBLIC_HOSTS
+CSRF_TRUSTED_ORIGINS = ["https://" + ("*" + host if host.startswith(".") else host) for host in PUBLIC_HOSTS]
 ROOT_URLCONF = "config.urls"
 INSTALLED_APPS = [
     "django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions",
