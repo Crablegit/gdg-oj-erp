@@ -449,3 +449,11 @@ summary { padding: 5px 0; color: var(--primary); font-weight: 650; cursor: point
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation: none !important; transition: none !important; }
 }
+
+/* Bảng xếp hạng lớp */
+.leaderboard-mine td { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.leaderboard-periods { margin: 0; }
+.leaderboard-rules { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; }
+.leaderboard-rules dt { font-weight: 600; }
+.leaderboard-rules dd { margin: 0; color: var(--muted-foreground); }
+.leaderboard-rules-panel { padding: 16px 20px; }

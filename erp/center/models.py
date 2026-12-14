@@ -271,3 +271,34 @@ class StudentFeedback(models.Model):
     @property
     def label(self):
         return period_label(self.period, self.start)
+
+
+LEADERBOARD_PERIODS = [("week", "Tuần"), ("month", "Tháng")]
+
+
+class Leaderboard(models.Model):
+    """A class's ranking for one finished week or month, frozen by an admin so that rewards can be given."""
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="leaderboards")
+    period = models.CharField(max_length=5, choices=LEADERBOARD_PERIODS)
+    # First day of the period: the Monday of the week or the 1st of the month.
+    start = models.DateField()
+    finalized_at = models.DateTimeField()
+    finalized_by = models.ForeignKey(User, on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-start", "period"]
+        constraints = [models.UniqueConstraint(fields=["classroom", "period", "start"], name="unique_class_leaderboard")]
+
+
+class LeaderboardEntry(models.Model):
+    board = models.ForeignKey(Leaderboard, on_delete=models.CASCADE, related_name="entries")
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="leaderboard_entries")
+    rank = models.PositiveSmallIntegerField()
+    total = models.FloatField()
+    # Points per component and the counts behind them, as shown to the tutor when the board was frozen.
+    breakdown = models.JSONField(default=dict)
+    rewarded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["rank", "student__name"]
+        constraints = [models.UniqueConstraint(fields=["board", "student"], name="unique_leaderboard_student")]

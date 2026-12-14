@@ -134,9 +134,18 @@ class ERPActivity(APIDetailView):
         rows = rows.exclude(contest__participation__is_disqualified=True)
         rows = list(rows.order_by('pk').only('pk', 'problem_id', 'contest_object_id', 'date', 'status',
                                             'result', 'case_points', 'case_total', 'is_pretested')[:1001])
-        return {'profile': profile.pk, 'members': members, 'more': len(rows) > 1000,
+        more, rows = len(rows) > 1000, rows[:1000]
+        data = {'profile': profile.pk, 'members': members, 'more': more,
                 'rows': [[s.pk, s.date.isoformat(), s.problem_id, s.contest_object_id,
-                          s.status == 'D' and not s.is_pretested and s.result_class == 'AC'] for s in rows[:1000]]}
+                          s.status == 'D' and not s.is_pretested and s.result_class == 'AC'] for s in rows]}
+        if params.get('detail') == '1':
+            # For the ERP leaderboard: the verdict of each finished submission (None while judging), and the
+            # rating (points) and cognitive level A–F of every problem that appears in these rows.
+            data['results'] = [s.result if s.status == 'D' else None for s in rows]
+            ids = {s.problem_id for s in rows}
+            problems = Problem.objects.filter(pk__in=ids).values_list('pk', 'points', 'gdg_metadata__level')
+            data['problems'] = {str(pk): [points, level or ''] for pk, points, level in problems}
+        return data
 
 
 catalog_views = {'problem_list': CatalogList, 'problem_random': CatalogRandom}

@@ -6,6 +6,7 @@
     <p>Gia sư phụ trách: <strong>{{ classroom.tutor.name }}</strong><span class="class-divider">|</span>
       Học phí/buổi: <strong>{{ rate }}</strong>{% if classroom.end_date %}<span class="class-divider">|</span>Kết thúc: {{ classroom.end_date|date:"d/m/Y" }}{% endif %}</p>
   </div>
+  <a class="button" href="{% url 'class_leaderboard' classroom.pk %}">Bảng xếp hạng</a>
   {% if role == 'admin' %}
   <details class="export-actions"><summary class="button">{% include "icon.html" with icon="sheet" %}Xuất Báo Cáo</summary>
     <div><a href="?export=roster&amp;state=all">Danh sách học sinh</a><a href="?export=sessions">Lịch sử buổi học</a></div>

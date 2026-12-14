@@ -1,3 +1,4 @@
+import math
 from collections import defaultdict
 from calendar import Calendar, monthrange
 from datetime import date, datetime, time, timedelta
@@ -16,12 +17,16 @@ from .billing import ledger
 from .oj import OJError, read_object
 
 
-def activity_pages(profile_id, classroom, contest_ids, start):
+def activity_pages(profile_id, classroom, contest_ids, start, details=None):
+    """Yield (members, events) page by page. When `details` is a dict, also ask the OJ for each submission's
+    verdict (appended to every event) and store each problem's (points, level A–F) in `details`."""
     params = {}
     if start:
         params["since"] = timezone.make_aware(datetime.combine(start, time.min)).isoformat()
     if classroom:
         params["ids"] = ",".join(map(str, contest_ids))
+    if details is not None:
+        params["detail"] = "1"
     cursor = 0
     while True:
         params["after"] = cursor
@@ -36,13 +41,25 @@ def activity_pages(profile_id, classroom, contest_ids, start):
                 if int(key) not in contest_ids or not isinstance(problems, list) or any(type(p) is not int for p in problems):
                     raise ValueError
                 members[int(key)] = problems
+            if details is not None:
+                results, meta = page["results"], page["problems"]
+                if (not isinstance(results, list) or len(results) != len(page["rows"]) or not isinstance(meta, dict)
+                        or any(result is not None and not isinstance(result, str) for result in results)):
+                    raise ValueError
+                for key, value in meta.items():
+                    points, level = value
+                    if (type(points) not in (int, float) or not math.isfinite(points) or points < 0
+                            or not isinstance(level, str) or len(level) > 1):
+                        raise ValueError
+                    details[int(key)] = (float(points), level)
             events = []
-            for pk, stamp, problem, contest, solved in page["rows"]:
+            for index, (pk, stamp, problem, contest, solved) in enumerate(page["rows"]):
                 if (type(pk) is not int or pk <= cursor or type(problem) is not int or type(solved) is not bool
                         or contest is not None and type(contest) is not int):
                     raise ValueError
                 moment = timezone.localtime(datetime.fromisoformat(stamp))
-                events.append((pk, moment, problem, contest, solved))
+                event = (pk, moment, problem, contest, solved)
+                events.append(event + (results[index],) if details is not None else event)
                 cursor = pk
             if page["more"] and not events:
                 raise ValueError

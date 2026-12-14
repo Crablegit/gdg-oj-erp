@@ -27,6 +27,7 @@ GDG là demo hackathon gồm hai hệ thống: một hệ thống chấm bài l�
 - ERP đồng bộ ngay khi bấm hoặc tự chạy nền. Khi mất kết nối, ERP giữ bản đọc thành công gần nhất; khi OJ chấm lại, ERP nhận cả điểm giảm.
 - Contest riêng tư dùng một tài khoản đọc OJ cho mỗi lớp ERP. Xem bảng điểm cần quyền `View contest scoreboard`; đọc lượt nộp cho báo cáo cần thêm `View contest submissions`. Cách cài token ở [hướng dẫn ERP](../erp/README.md#cấp-quyền-cho-contest-riêng-tư).
 - Báo cáo luyện bài xem theo tuần, tháng hoặc toàn bộ lịch sử, theo giờ Việt Nam. Mặc định tính bài tự chọn ngoài giờ và bài về nhà. Mỗi bài chỉ tính một lần trong kỳ, và chỉ tính là đúng khi OJ đã chấm chính thức và cho trọn điểm.
+- Bảng xếp hạng điểm theo tuần hoặc tháng, xếp riêng từng lớp (chốt với người dùng ngày 14/12/2026). Điểm gồm bài làm được (rating × mức nhận thức × hệ số nộp sai, chỉ tính lần AC đầu tiên), thưởng làm BTVN sớm, chuyên cần, luyện đều, contest trên lớp và vượt mức; công thức ở [hướng dẫn ERP](../erp/README.md#bảng-xếp-hạng-lớp). Mọi người trong lớp xem được thứ hạng và tổng điểm, chỉ admin và gia sư xem điểm từng phần. Admin chốt kỳ đã hết để giữ nguyên điểm và đánh dấu đã trao thưởng cho top 3.
 
 ### Gemini gợi ý nhận xét
 
@@ -69,6 +70,7 @@ Dùng quy mô vừa đủ. Khi trình bày hồ sơ hư cấu hoặc dữ liệu
 | Luồng ERP và phân quyền | `erp/config/urls.py`, `erp/center/models.py`, `erp/center/views.py`, `erp/center/access.py` |
 | Lớp, lịch, học phí và đối soát | `erp/center/classroom_ops.py`, `erp/center/billing.py` |
 | Ghép tài khoản, đọc điểm, báo cáo và nhận xét theo kỳ | `erp/center/oj.py`, `erp/center/oj_views.py`, `erp/center/practice.py` |
+| Bảng xếp hạng lớp theo tuần/tháng | `erp/center/leaderboard.py`, `erp/center/templates/leaderboard.html`, API `detail=1` trong `ui/gdg_urls.py` |
 | Gemini, RAG và tài liệu trung tâm | `erp/center/feedback_ai.py`, `erp/center/knowledge.py`, `erp/center/knowledge/`, `erp/center/feedback_rubric.md`, `erp/center/templates/lesson_feedback.html` |
 | Database Supabase, schema `erp`, nhập học sinh giả | `erp/config/database.py`, `erp/center/postgres.py`, `erp/center/management/commands/import_fake_students.py`, `supabase/` |
 | Theme chung và tài sản ERP | `erp/assets/gdg-theme.css`, `erp/assets/erp.css`, `erp/center/templates/` |
@@ -105,8 +107,11 @@ Dùng quy mô vừa đủ. Khi trình bày hồ sơ hư cấu hoặc dữ liệu
 
 - **13/12/2026, OJ trên WSL2:** `install.sh` chạy hết trên Debian 12.15; sáu dịch vụ mariadb, memcached, nginx, gdg-web, gdg-bridge, gdg-worker đều `active`, worker báo `Judge "gdgjudge" online`. Từ Windows, `http://127.0.0.1:18765/` trả 200 và `/api/v2/user/hocsinh` trả id 2. Ghép hồ sơ ERP 31 với `hocsinh` qua `find_account` trên Supabase; trang `/students/31/oj/` hiện đúng tên. OJ vẫn trả 200 sau thời gian WSL thường tự tắt distro. Sau đó tạo 29 tài khoản OJ cho các học sinh còn lại (tên đăng nhập = họ tên không dấu + mã hồ sơ ERP, ví dụ `trandangdat2`; mật khẩu ngẫu nhiên trong `.local/oj-wsl/students.json`) và ghép qua `find_account`: 29/29 thành công, trang liên kết của cả 29 em hiện đúng tên, đăng nhập OJ bằng một tài khoản mới thành công.
 
+- **14/12/2026, bảng xếp hạng lớp:** migration `0016_leaderboard` chạy trên Supabase (hai bảng `center_leaderboard`, `center_leaderboardentry`). `ui/gdg_urls.py` đã chép vào OJ trong WSL rồi khởi động lại `gdg-web`; `/api/erp/classes/0/activity/26?detail=1` trả kết quả từng lượt nộp, rating và mức nhận thức, còn gọi không có `detail` thì giữ nguyên dạng cũ. Tháng 12 trên dữ liệu demo: Python cơ bản có Đặng Anh Nam (`hocsinh`) 71,1, Phan Minh Nam 37,0, Hoàng Tuấn Bình 7,0; C++ nâng cao có Trần Đăng Đạt 51,1; Thuật toán thi HSG có Đặng Ngọc Mai 78,1. Trang `/classes/2/leaderboard/` trả 200 qua ERP đang chạy. 69 kiểm thử đạt, gồm 9 bài mới trong `erp/center/test_leaderboard.py`.
+
 ## Còn cần làm hoặc xác minh
 
+- Bảng xếp hạng chưa được thử bằng tài khoản học sinh, phụ huynh và gia sư thật qua trình duyệt; mới thử bằng kiểm thử tự động và trang admin. Dữ liệu demo chưa có contest gắn ở mục Bài tập về nhà, nên thưởng BTVN đang là 0 cho mọi em. Mỗi lần tính, ERP đọc toàn bộ lịch sử nộp bài của từng em từ OJ; lớp đông hoặc lịch sử dài sẽ chậm và cần lưu đệm lâu hơn.
 - OJ chạy trong WSL2 từ 13/12/2026 và cả 30 học sinh giả đã ghép tài khoản OJ, nhưng chưa ai nộp bài, nên tiêu chí lấy từ OJ vẫn chưa có số liệu. Bộ chấm chưa được kiểm tra lại bằng `verify.py`.
 - Chất lượng câu chữ của Gemini trên dữ liệu thật có OJ. Bản nháp có thể sai chính tả nhẹ (đã gặp "nấc" thay cho "nốt"), nên gia sư vẫn phải đọc lại trước khi gửi.
 - Giáo trình trong `erp/center/knowledge/` là bản mẫu; nhóm cần rà lại cho đúng chương trình thật.
