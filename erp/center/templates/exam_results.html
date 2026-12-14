@@ -1,0 +1,21 @@
+{% load report_numbers %}
+<section class="exam-ui exam-home">
+<div class="exam-line"><h2>Mục tiêu thi</h2><small>Đánh giá đã được duyệt</small></div>
+{% if exam_goals|length > 1 %}
+<div class="exam-compare">
+{% for g in exam_goals %}{% with result=g.history.0.evidence %}
+<div><strong>{{ g.blueprint.spec.title }}</strong><small>{{ g.blueprint.spec.route }} · {{ g.blueprint.spec.year }} · {{ result.as_of|exam_date }}</small>
+<span>{% if result.ready != None %}{{ result.ready|exam_number }}/{{ result.total|exam_number }} điểm Tin{% else %}Chưa đủ căn cứ{% endif %}</span>
+<small>{% if result.gap == None %}Chưa tính được khoảng cách{% elif result.gap %}Còn cách mốc {{ result.gap|exam_number }} điểm{% else %}Đã chạm mốc tham khảo{% endif %}</small></div>
+{% endwith %}{% endfor %}
+</div>{% endif %}
+{% for g in exam_goals %}
+<details class="exam-card" name="family-exams" {% if forloop.first %}open{% endif %}>
+<summary>{% if g.primary %}<span class="exam-kicker">Mục tiêu chính</span> {% endif %}{{ g.blueprint.spec.title }} · {{ g.blueprint.spec.route }}</summary>
+<p>{{ g.blueprint.spec.exam }} · {{ g.blueprint.spec.province }} · Đề năm {{ g.blueprint.spec.year }}</p>
+<p class="exam-letter">{{ g.history.0.feedback|linebreaksbr }}</p>
+{% include "exam_evidence.html" with result=g.history.0.evidence spec=g.blueprint.spec %}
+{% include "exam_history.html" %}
+</details>
+{% endfor %}
+</section>

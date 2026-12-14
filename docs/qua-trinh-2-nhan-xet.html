@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quá trình 2: điểm OJ và nhận xét · GDG OJ và GDG ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-soft: #5a6580;
+      --color-accent: #bf4520;
+      --color-rule: rgba(45,49,66,0.12);
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Noto Serif', serif; /* Instrument Serif has no Vietnamese glyphs */
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+      --motion-fast: 160ms;
+      --motion-step: 480ms;
+      --motion-hold: 720ms;
+      --motion-total: 7700ms;
+      --motion-ease: cubic-bezier(.2,.8,.2,1);
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 48px 32px;
+      color: var(--color-ink);
+      background: var(--color-paper);
+      font-family: var(--font-sans);
+    }
+    main { width: min(100%, 1240px); margin: 0 auto; }
+    [data-motion-root] { margin: 0 0 64px; }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--color-muted);
+      font: 500 12px/1.4 var(--font-mono);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0 0 12px; font: 400 32px/1.2 var(--font-serif); }
+    h2 { margin: 0 0 16px; font: 400 24px/1.25 var(--font-serif); }
+    .lede { margin: 0 0 40px; color: var(--color-muted); font: 400 15px/1.6 var(--font-sans); }
+    .lede a { color: #2e5aa8; }
+    .keyboard-help { color: var(--color-muted); font: 400 12px/1.4 var(--font-sans); }
+    svg { display: block; width: 100%; min-width: 1176px; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. body is a centred
+       grid, so the root needs max-width/min-width to stop the grid item from
+       sizing itself to the SVG's max-content width. */
+    [data-motion-root] { max-width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    /* Static source is complete. Only an initialized enhancement hides items. */
+    .motion-ready [data-motion-item] {
+      opacity: .12;
+      transform: translateY(8px);
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity var(--motion-step) var(--motion-ease),
+                  transform var(--motion-step) var(--motion-ease);
+    }
+    .motion-ready [data-motion-item].is-visible,
+    .motion-ready[data-frame="end"] [data-motion-item],
+    .motion-ready[data-frame="static"] [data-motion-item] {
+      opacity: 1;
+      transform: none;
+    }
+    .draw-path {
+      fill: none;
+      stroke: var(--color-accent);
+      stroke-width: 3;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      pointer-events: none;
+    }
+    .motion-ready .draw-path.is-visible {
+      animation: draw-path var(--motion-step) linear forwards;
+    }
+    .flow-token { opacity: 0; pointer-events: none; }
+    .motion-ready.is-playing .flow-token.is-visible {
+      opacity: 1;
+      animation: token-flow 3.2s linear 1 forwards;
+    }
+    .motion-ready[data-motion-mode="loop"].is-playing .flow-token.is-visible {
+      animation-iteration-count: infinite;
+    }
+    @keyframes draw-path { to { stroke-dashoffset: 0; } }
+    
+
+    [data-motion-controls] {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-rule);
+    }
+    .motion-ready [data-motion-controls] { display: flex; }
+    [data-motion-controls][hidden] { display: none !important; }
+    [data-motion-controls] button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--color-muted);
+      border-radius: 4px;
+      color: var(--color-ink);
+      background: var(--color-paper);
+      font: 600 12px/1 var(--font-sans);
+      cursor: pointer;
+    }
+    [data-motion-controls] button:hover { border-color: var(--color-accent); }
+    [data-motion-controls] button:focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+    [data-motion-controls] button:disabled { cursor: not-allowed; opacity: .45; }
+    [data-motion-status-visible] {
+      margin-left: auto;
+      color: var(--color-muted);
+      font: 500 12px/1.4 var(--font-mono);
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+    noscript p {
+      margin: 12px 0 0;
+      color: var(--color-muted);
+      font: 500 12px/1.4 var(--font-mono);
+    }
+
+    html[data-motion="static"] [data-motion-controls],
+    html[data-motion="static"] [data-motion-decorative] { display: none !important; }
+    html[data-motion="static"] [data-motion-item] {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+      transition: none !important;
+    }
+    html[data-motion="step"] [data-motion-controls],
+    html[data-motion="step"] [data-motion-decorative] { display: none !important; }
+    html[data-motion="step"] [data-motion-item] {
+      animation: none !important;
+      transition: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .001ms !important;
+      }
+      [data-motion-item] { opacity: 1 !important; transform: none !important; }
+      [data-motion-decorative] { display: none !important; }
+      [data-motion-controls] { display: none !important; }
+    }
+    @media print {
+      /* Paper has no scrollbar, so the local scroller would clip instead of
+         scroll. Let the diagram scale down to the sheet: smaller but whole
+         beats sharp but cut off. */
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+      [data-motion-controls], [data-motion-decorative] { display: none !important; }
+      [data-motion-item] {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <main>
+    <p class="lede">Bấm <b>Phát</b> để xem từng bước, hoặc dùng <b>Trước</b>/<b>Sau</b>. Xem thêm: <a href="qua-trinh-1-nop-bai.html">Quá trình 1: học sinh nộp bài và chấm</a> · <a href="so-do-he-thong.html">sơ đồ tổng thể</a>.</p>
+
+  <section data-motion-root data-motion-mode="step" data-step-count="7" data-step-current="7" data-frame="static" data-static-frame="complete" style="--motion-hold: 1100ms; --motion-total: 7700ms;">
+    <p class="eyebrow">Quá trình 2 · GDG ERP nối với OJ</p>
+    <h1>ERP lấy điểm OJ và viết nhận xét cho phụ huynh</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1176 768" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nhan-xet-title nhan-xet-desc">
+        <title id="nhan-xet-title">ERP lấy điểm OJ và viết nhận xét cho phụ huynh</title>
+        <desc id="nhan-xet-desc">ERP đồng bộ điểm contest từ OJ mỗi 60 giây vào Supabase; khi gia sư bấm gợi ý, ERP gom số liệu từ Supabase và OJ, tìm tài liệu bằng BM25, ẩn tên rồi gửi Gemini; gia sư sửa bản nháp và gửi, phụ huynh đọc nhận xét đã gửi.</desc>
+        <defs><marker id="nhan-xet-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="nhan-xet-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="nhan-xet-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker><marker id="nhan-xet-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+        <rect width="1176" height="768" fill="#f5f5f5"/>
+        <line x1="296" y1="88" x2="296" y2="680" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/><line x1="488" y1="88" x2="488" y2="680" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/><line x1="680" y1="88" x2="680" y2="680" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/><line x1="872" y1="88" x2="872" y2="680" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/><line x1="1064" y1="88" x2="1064" y2="680" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+        <g data-motion-item data-step="1" aria-label="Bước 1: ERP đồng bộ điểm contest từ OJ"><rect x="32" y="148" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="159" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">1</text><text x="60" y="160" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Đồng bộ điểm OJ</text><text x="60" y="174" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">chạy nền, mỗi 60 giây</text><rect x="460" y="112" width="440" height="140" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/><rect x="460" y="112" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/><text x="480" y="124" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text><text x="472" y="140" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[mỗi 60 giây · chạy nền]</text><line x1="488" y1="164" x2="676" y2="164" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#nhan-xet-link)"/><rect x="542" y="144" width="84" height="12" rx="2" fill="#f5f5f5"/><text x="584" y="153" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LẤY BẢNG ĐIỂM</text><line x1="680" y1="200" x2="492" y2="200" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#nhan-xet-arrow)"/><rect x="542" y="180" width="84" height="12" rx="2" fill="#f5f5f5"/><text x="584" y="189" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ĐIỂM TỪNG BÀI</text><line x1="488" y1="236" x2="868" y2="236" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#nhan-xet-arrow)"/><rect x="722" y="216" width="108" height="12" rx="2" fill="#f5f5f5"/><text x="776" y="225" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LƯU ĐIỂM BUỔI HỌC</text></g><g data-motion-item data-step="2" aria-label="Bước 2: gia sư bấm gợi ý bằng Gemini"><rect x="32" y="280" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="291" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">2</text><text x="60" y="292" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Gia sư mở nhận xét</text><text x="60" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">chỉ buổi đã điểm danh</text><line x1="296" y1="296" x2="484" y2="296" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#nhan-xet-link)"/><rect x="338" y="276" width="108" height="12" rx="2" fill="#f5f5f5"/><text x="392" y="285" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GỢI Ý BẰNG GEMINI</text></g><g data-motion-item data-step="3" aria-label="Bước 3: ERP gom số liệu các tiêu chí"><rect x="32" y="320" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="331" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">3</text><text x="60" y="332" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Gom số liệu tiêu chí</text><text x="60" y="346" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">từ Supabase và lịch sử OJ</text><line x1="488" y1="336" x2="868" y2="336" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#nhan-xet-arrow)"/><rect x="702" y="316" width="148" height="12" rx="2" fill="#f5f5f5"/><text x="776" y="325" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ĐIỂM DANH, ĐIỂM, NHẬN XÉT</text><line x1="488" y1="376" x2="676" y2="376" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#nhan-xet-link)"/><rect x="522" y="356" width="124" height="12" rx="2" fill="#f5f5f5"/><text x="584" y="365" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LỊCH SỬ LUYỆN 8 TUẦN</text></g><g data-motion-item data-step="4" aria-label="Bước 4: ERP tìm tài liệu và ẩn tên học sinh"><rect x="32" y="400" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="411" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">4</text><text x="60" y="412" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Tìm tài liệu, ẩn danh</text><text x="60" y="426" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">BM25 trên knowledge/ + rubric</text><path d="M 488,416 H 520 Q 528,416 528,424 V 428 Q 528,436 520,436 H 492" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#nhan-xet-arrow)"/><rect x="536" y="416" width="112" height="12" rx="2" fill="#f5f5f5"/><text x="542" y="425" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.06em">BM25 · ẨN TÊN, SĐT</text></g><g data-motion-item data-step="5" aria-label="Bước 5: Gemini viết bản nháp"><rect x="32" y="464" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="475" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">5</text><text x="60" y="476" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Gemini viết nháp</text><text x="60" y="490" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">trả 3 dòng theo khuôn JSON</text><line x1="488" y1="480" x2="1060" y2="480" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#nhan-xet-link)"/><rect x="914" y="460" width="108" height="12" rx="2" fill="#f5f5f5"/><text x="968" y="469" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PROMPT ĐÃ ẨN DANH</text><line x1="1064" y1="520" x2="492" y2="520" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#nhan-xet-arrow)"/><rect x="912" y="500" width="112" height="12" rx="2" fill="#f5f5f5"/><text x="968" y="509" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">3 DÒNG NHÁP · JSON</text></g><g data-motion-item data-step="6" aria-label="Bước 6: gia sư sửa và gửi phụ huynh"><rect x="32" y="552" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="563" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">6</text><text x="60" y="564" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Gia sư duyệt và gửi</text><text x="60" y="578" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">AI chỉ viết nháp</text><line x1="296" y1="568" x2="484" y2="568" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#nhan-xet-link)"/><rect x="336" y="548" width="112" height="12" rx="2" fill="#f5f5f5"/><text x="392" y="557" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SỬA, GỬI PHỤ HUYNH</text><line x1="488" y1="608" x2="868" y2="608" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#nhan-xet-arrow)"/><rect x="720" y="588" width="112" height="12" rx="2" fill="#f5f5f5"/><text x="776" y="597" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LƯU · PUBLISHED_AT</text></g><g data-motion-item data-step="7" aria-label="Bước 7: phụ huynh đọc nhận xét đã gửi"><rect x="32" y="640" width="20" height="16" rx="2" fill="#f5f5f5" stroke="#5a6580" stroke-width="0.8"/><text x="42" y="651" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">7</text><text x="60" y="652" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Phụ huynh đọc</text><text x="60" y="666" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">bản nháp không bao giờ hiện</text><line x1="488" y1="656" x2="300" y2="656" stroke="#bf4520" stroke-width="1.4" marker-end="url(#nhan-xet-accent)"/><rect x="344" y="636" width="96" height="12" rx="2" fill="#f5f5f5"/><text x="392" y="645" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NHẬN XÉT ĐÃ GỬI</text></g>
+        <path data-motion-item data-step="7" data-motion-decorative aria-hidden="true" focusable="false" pathLength="1" class="draw-path" d="M488 656 H300"/>
+        <rect x="216" y="32" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="216" y="32" width="160" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><rect x="224" y="40" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/><text x="238" y="49" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text><text x="296" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Gia sư · phụ huynh</text><text x="296" y="80" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">trình duyệt</text><rect x="408" y="32" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="408" y="32" width="160" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><rect x="416" y="40" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/><text x="430" y="49" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ERP</text><text x="488" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GDG ERP</text><text x="488" y="80" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Django · waitress</text><rect x="600" y="32" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="600" y="32" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><rect x="608" y="40" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/><text x="622" y="49" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text><text x="680" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GDGoc OJ</text><text x="680" y="80" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/api/erp/…</text><rect x="792" y="32" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="792" y="32" width="160" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/><rect x="800" y="40" width="24" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/><text x="812" y="49" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text><text x="872" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Supabase</text><text x="872" y="80" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Postgres · schema erp</text><rect x="984" y="32" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="984" y="32" width="160" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="992" y="40" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="1004" y="49" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AI</text><text x="1064" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Google Gemini</text><text x="1064" y="80" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">generateContent</text>
+        <line x1="32" y1="704" x2="1144" y2="704" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><text x="32" y="720" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">CHÚ THÍCH</text><rect x="32" y="732" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="52" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Thành phần chính</text><rect x="164" y="728" width="32" height="18" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/><text x="180" y="740" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle">LOOP</text><text x="204" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lặp lại</text><line x1="272" y1="737" x2="300" y2="737" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#nhan-xet-link)"/><text x="308" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi HTTP</text><line x1="380" y1="737" x2="408" y2="737" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#nhan-xet-arrow)"/><text x="416" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ, SQL</text><line x1="524" y1="737" x2="552" y2="737" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#nhan-xet-arrow)"/><text x="560" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text><line x1="620" y1="737" x2="648" y2="737" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#nhan-xet-open)"/><text x="656" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gửi một chiều</text><line x1="752" y1="737" x2="780" y2="737" stroke="#bf4520" stroke-width="1.2" marker-end="url(#nhan-xet-accent)"/><text x="788" y="740" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả người dùng thấy</text>
+      </svg>
+    </div>
+    <div data-motion-controls role="group" aria-label="Điều khiển chuyển động">
+      <button type="button" data-motion-action="prev">◀ Trước</button>
+      <button type="button" data-motion-action="play" aria-pressed="false">Phát</button>
+      <button type="button" data-motion-action="pause" aria-pressed="true">Dừng</button>
+      <button type="button" data-motion-action="next">Sau ▶</button>
+      <button type="button" data-motion-action="replay">Phát lại</button>
+      <span class="keyboard-help">←/→ từng bước · Space phát/dừng · R phát lại · Home/End về đầu/cuối</span>
+      <span data-motion-status-visible aria-hidden="true">Bước <span data-motion-step-label>7</span> / 7</span>
+    </div>
+    <p class="sr-only" data-motion-status role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript><p>Cần JavaScript để phát từng bước. Sơ đồ đầy đủ đã hiện ở trên.</p></noscript>
+  </section>
+  </main>
+  <script data-diagram-controls>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const staticOverride = params.get('motion') === 'static' || document.documentElement.dataset.motion === 'static';
+      const requestedStep = params.get('step');
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      document.fonts.ready.then(() => { document.documentElement.dataset.fontsReady = 'true'; });
+
+      document.querySelectorAll('[data-motion-root]').forEach((root) => {
+        const count = Number(root.dataset.stepCount);
+        const hold = parseFloat(getComputedStyle(root).getPropertyValue('--motion-hold')) || 720;
+        const parsedStep = requestedStep !== null && /^\d+$/.test(requestedStep) ? Number(requestedStep) : null;
+        const exactStep = params.get('motion') === 'step' && Number.isSafeInteger(parsedStep) && parsedStep >= 0 && parsedStep <= count ? parsedStep : null;
+        const items = [...root.querySelectorAll('[data-motion-item]')];
+        const labels = Array.from({ length: count + 1 }, (_, index) => index === 0
+          ? 'Ready'
+          : items.filter((item) => !item.hasAttribute('data-motion-decorative') && Number(item.dataset.step) === index)
+              .map((item) => item.getAttribute('aria-label')).join('; '));
+        const controls = root.querySelector('[data-motion-controls]');
+        const status = root.querySelector('[data-motion-status]');
+        const visibleStep = root.querySelector('[data-motion-step-label]');
+        let step = count;
+        let timer = 0;
+        let playing = false;
+        let stepBeforeReduce = 0;
+        let resumeAfterReduce = root.dataset.motionMode === 'reveal';
+
+        const buttons = (action) => controls.querySelector(`[data-motion-action="${action}"]`);
+        const clearClock = () => { window.clearTimeout(timer); timer = 0; };
+        const announce = () => { status.textContent = `Step ${step} of ${count}: ${labels[step] || 'Complete'}`; };
+        const setControlsAvailable = (available) => {
+          controls.hidden = !available;
+          controls.setAttribute('aria-hidden', String(!available));
+          controls.dataset.playbackDisabled = String(!available);
+          controls.querySelectorAll('button').forEach((control) => { control.disabled = !available; });
+        };
+
+        function render(next, userInitiated = false) {
+          step = Math.max(0, Math.min(count, next));
+          root.dataset.stepCurrent = String(step);
+          root.dataset.frame = step === count ? 'end' : step === 0 ? 'start' : 'step';
+          items.forEach((item) => {
+            const itemStep = Number(item.dataset.step);
+            item.classList.toggle('is-visible', itemStep <= step);
+            item.classList.toggle('is-current', itemStep === step);
+          });
+          if (visibleStep) visibleStep.textContent = String(step);
+          const unavailable = controls.dataset.playbackDisabled === 'true';
+          buttons('prev').disabled = unavailable || step === 0;
+          buttons('next').disabled = unavailable || step === count;
+          if (userInitiated) announce();
+        }
+
+        function pause(userInitiated = false) {
+          clearClock();
+          playing = false;
+          root.classList.remove('is-playing');
+          buttons('play').setAttribute('aria-pressed', 'false');
+          buttons('pause').setAttribute('aria-pressed', 'true');
+          if (userInitiated) status.textContent = `Paused at step ${step} of ${count}`;
+        }
+
+        function finish() {
+          pause(false);
+          root.dataset.frame = 'end';
+          status.textContent = `Complete · step ${count} of ${count}`;
+        }
+
+        function tick() {
+          if (!playing) return;
+          if (step >= count) { finish(); return; }
+          render(step + 1, false);
+          if (step >= count) { finish(); return; }
+          timer = window.setTimeout(tick, hold);
+        }
+
+        function play(fromStart = false, userInitiated = false) {
+          clearClock();
+          if (fromStart || step >= count) render(0, userInitiated);
+          playing = true;
+          root.classList.add('is-playing');
+          buttons('play').setAttribute('aria-pressed', 'true');
+          buttons('pause').setAttribute('aria-pressed', 'false');
+          timer = window.setTimeout(tick, hold);
+        }
+
+        controls.addEventListener('click', (event) => {
+          const button = event.target.closest('[data-motion-action]');
+          if (!button) return;
+          const action = button.dataset.motionAction;
+          if (action === 'play') play(false, true);
+          if (action === 'pause') pause(true);
+          if (action === 'replay') play(true, true);
+          if (action === 'prev') { pause(false); render(step - 1, true); }
+          if (action === 'next') { pause(false); render(step + 1, true); }
+        });
+
+        root.addEventListener('keydown', (event) => {
+          if (event.target.matches('input, textarea, select, a[href]')) return;
+          const keys = { ArrowLeft: step - 1, ArrowRight: step + 1, Home: 0, End: count };
+          if (event.code === 'Space' && !event.target.closest('button')) {
+            event.preventDefault();
+            playing ? pause(true) : play(false, true);
+            return;
+          }
+          if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'r') {
+            event.preventDefault();
+            play(true, true);
+            return;
+          }
+          if (!(event.key in keys)) return;
+          event.preventDefault();
+          pause(false);
+          render(keys[event.key], true);
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden' && playing) pause(false);
+        });
+        reduce.addEventListener('change', (event) => {
+          if (event.matches && root.dataset.motionState !== 'reduced') {
+            stepBeforeReduce = step;
+            resumeAfterReduce = playing;
+          }
+          pause(false);
+          if (event.matches) {
+            setControlsAvailable(false);
+            render(count, false);
+            root.dataset.frame = 'static';
+            root.dataset.motionState = 'reduced';
+            status.textContent = 'Reduced motion · complete static frame · playback controls unavailable';
+          } else if (staticOverride || root.dataset.motionMode === 'none') {
+            setControlsAvailable(false);
+            render(count, false);
+            root.dataset.frame = 'static';
+            root.dataset.motionState = 'static';
+            status.textContent = 'Static frame · complete diagram · playback controls unavailable';
+          } else {
+            delete root.dataset.motionState;
+            if (exactStep !== null) {
+              setControlsAvailable(false);
+              render(exactStep, false);
+              root.dataset.frame = 'step';
+              root.dataset.motionState = 'test';
+              status.textContent = `Test frame · step ${step} of ${count} · playback controls unavailable`;
+            } else {
+              setControlsAvailable(true);
+              render(stepBeforeReduce, false);
+              status.textContent = `Ready · step ${step} of ${count}`;
+              if (resumeAfterReduce && root.dataset.motionMode === 'reveal') {
+                play(false, false);
+              }
+            }
+            resumeAfterReduce = false;
+          }
+        });
+
+        if (staticOverride) {
+          document.documentElement.dataset.motion = 'static';
+          pause(false);
+          setControlsAvailable(false);
+          render(count, false);
+          root.dataset.frame = 'static';
+          root.dataset.motionState = 'static';
+          status.textContent = 'Static frame · complete diagram · playback controls unavailable';
+        } else if (reduce.matches || root.dataset.motionMode === 'none') {
+          pause(false);
+          setControlsAvailable(false);
+          render(count, false);
+          root.dataset.frame = 'static';
+          root.dataset.motionState = reduce.matches ? 'reduced' : 'static';
+          status.textContent = reduce.matches
+            ? 'Reduced motion · complete static frame · playback controls unavailable'
+            : 'Static frame · complete diagram · playback controls unavailable';
+        } else if (exactStep !== null) {
+          document.documentElement.dataset.motion = 'step';
+          pause(false);
+          setControlsAvailable(false);
+          render(exactStep, false);
+          root.dataset.frame = 'step';
+          root.dataset.motionState = 'test';
+          status.textContent = `Test frame · step ${step} of ${count} · playback controls unavailable`;
+        } else if (root.dataset.motionMode === 'reveal') {
+          setControlsAvailable(true);
+          render(0, false);
+          play(false, false);
+        } else {
+          pause(false);
+          setControlsAvailable(true);
+          render(0, false);
+          status.textContent = `Ready · step 0 of ${count}`;
+        }
+        root.classList.add('motion-ready');
+      });
+    })();
+  </script>
+
+</body>
+</html>

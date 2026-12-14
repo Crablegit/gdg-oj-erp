@@ -57,6 +57,26 @@ Trong **Học sinh → Báo cáo học tập**, phụ huynh chọn xem theo tu�
 
 Với contest riêng tư, tài khoản đọc của lớp cần cả quyền **View contest scoreboard** và **View contest submissions** thì báo cáo mới lấy được lịch sử lượt nộp. Nếu OJ chưa cho phép, báo cáo ghi là thiếu dữ liệu.
 
+## Bảng xếp hạng lớp
+
+Mở trang lớp rồi bấm **Bảng xếp hạng**, sau đó chọn **Theo tuần** hoặc **Theo tháng**. Nút **Kỳ trước** và **Kỳ sau** dùng để xem kỳ khác. ERP tự tính điểm cho mọi học sinh ghi danh trong lớp ở kỳ đó, từ bài làm trên OJ và dữ liệu điểm danh, contest.
+
+| Phần điểm | Cách tính |
+| --- | --- |
+| Bài làm được | Mỗi bài chỉ tính lần làm đúng đầu tiên, nếu lần đó rơi vào kỳ đang xem. Điểm = 10 × (rating của bài ÷ 1000) × hệ số mức nhận thức (A 1,0 đến F 1,5) × hệ số nộp sai. |
+| Nộp sai | Mỗi lần nộp sai trước khi làm đúng trừ 10% điểm bài, giữ lại ít nhất 50%. Lỗi biên dịch không tính là sai. |
+| Thưởng BTVN | Làm đúng bài về nhà trong 48 giờ sau buổi học được thêm 50% điểm bài. Làm đúng trước buổi học kế tiếp của lớp được thêm 30%. Nếu lớp chưa có buổi kế tiếp thì hạn là 7 ngày. |
+| Chuyên cần | 3 điểm cho mỗi buổi có mặt. |
+| Luyện đều | 2 điểm cho mỗi ngày có nộp bài trên OJ, tối đa 5 ngày mỗi tuần. |
+| Contest trên lớp | Mỗi contest mục Trên lớp: 20 × điểm của con ÷ điểm cao nhất lớp. |
+| Vượt mức | 5 điểm mỗi khi con làm đúng một bài có rating cao hơn mọi bài con từng làm đúng. |
+
+Học sinh bằng điểm nhau được xếp cùng hạng. Quản trị viên và gia sư thấy điểm từng phần. Học sinh và phụ huynh thấy thứ hạng và tổng điểm của cả lớp; dòng của chính mình hoặc của con được tô đậm.
+
+Kỳ đang diễn ra là điểm tạm tính, cập nhật khoảng 2 phút một lần. Khi kỳ đã kết thúc, quản trị viên bấm **Chốt kỳ và ghi nhận top 3**. Từ lúc đó điểm được giữ nguyên dù OJ chấm lại. Quản trị viên đánh dấu **Đã trao** cho từng em trong top 3 khi trao thưởng. Bấm **Mở lại kỳ** thì xóa bản chốt và tính lại từ dữ liệu hiện tại.
+
+Để tính điểm, ERP gọi API hoạt động của OJ với `detail=1`. OJ trả thêm kết quả từng lượt nộp, rating và mức nhận thức của bài. OJ cũ chưa có thay đổi này trong `ui/gdg_urls.py` thì phải cài lại giao diện OJ (`ui/install.py`) rồi khởi động lại `gdg-web`.
+
 ## Nhận xét gửi phụ huynh
 
 ERP có hai loại nhận xét. Cả hai đều có nút **Gợi ý bằng Gemini**. Gemini chỉ viết bản nháp; gia sư đọc, sửa, rồi tự bấm gửi. Biến `GDG_FEEDBACK_MODEL` và Ollama của phiên bản cũ không còn được dùng.

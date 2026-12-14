@@ -1,0 +1,50 @@
+<section class="learning-summary">
+  <h2>Đánh giá nhanh</h2>
+  <small>4 tuần gần nhất · Trên lớp, bài về nhà và tự luyện</small>
+  <div class="insight-grid">
+  {% for title,detail in insights %}
+    <article><strong>{{ title }}</strong><p>{{ detail }}</p></article>
+  {% empty %}
+    <p>{% if message or partial %}Chưa có đủ dữ liệu OJ để đánh giá.{% else %}Cần thêm bài luyện để nhận xét về kết quả hiện tại.{% endif %}</p>
+  {% endfor %}
+  </div>
+</section>
+{% if exam_goals %}{% include "exam_results.html" %}{% endif %}
+{% for room in mastery %}
+<section class="learning-topics">
+  <h2>Kiến thức · {{ room.name }}</h2>
+  <small>8 tuần gần nhất · Chọn từng mục để xem căn cứ đánh giá.</small>
+  <div class="topic-columns">
+  {% for column in room.columns %}
+  <div class="topic-column">
+  {% for group in column %}
+  <details class="topic-group" {% if room.count <= 6 %}open{% else %}name="topics-{{ forloop.parentloop.parentloop.counter }}-{{ forloop.parentloop.counter }}"{% endif %}>
+    <summary>
+      <strong>{{ group.name }}</strong>
+      <span>{{ group.items|length }} mục{% if group.solid %} · {{ group.solid }} đã vững{% endif %}</span>
+    </summary>
+  {% for r in group.items %}
+  <details class="topic-item">
+    <summary><strong>{{ r.title }}</strong><span class="topic-badge level-{{ r.level }}">{{ r.label }}</span></summary>
+    {% if r.reason %}<p><strong>Gia sư điều chỉnh</strong> · {{ r.reason }}</p><p>Đánh giá tự động · {{ r.automatic }}</p>
+    {% else %}<p>{{ r.guide }}</p>{% endif %}
+    {% if r.topic.taught %}
+      {% if r.count %}<p>Đúng {{ r.solved }}/{{ r.count }} bài · Mục tiêu {{ r.topic.target }} điểm · Đúng {{ r.passed }}/{{ r.advanced }} bài nâng cao.</p>
+      {% else %}<p>Chưa ghi nhận bài có đủ thông tin cho chủ đề này.</p>{% endif %}
+      {% if r.mark %}<p>Gia sư đánh giá · {{ r.mark }}</p>{% endif %}
+    {% endif %}
+  </details>
+  {% endfor %}
+  </details>
+  {% endfor %}
+  </div>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% if mastery %}
+<details class="practice-info"><summary>Cách đánh giá kiến thức</summary>
+<p>Mỗi chủ đề cần ít nhất 5 bài khác nhau trong 8 tuần. Bài của 4 tuần gần nhất được ưu tiên. Hệ thống xét tỉ lệ đúng (30%), bài nâng cao (15%), tự giải và số lần nộp sai (10%), thời gian ước tính (10%), duy trì qua các tuần (15%) và đánh giá gia sư (20%). Tiêu chí thiếu dữ liệu được bỏ qua và các trọng số còn lại được tính lại theo tỉ lệ.</p>
+<p>Điểm mục tiêu do gia sư đặt theo lớp. Mức thành thạo cần ít nhất 2 bài nâng cao được đánh dấu tự giải và đạt trọn điểm. Gia sư có thể điều chỉnh kết luận kèm lý do.</p>
+</details>
+{% endif %}

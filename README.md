@@ -15,6 +15,7 @@ Tài liệu khác:
 - [Hướng dẫn ERP](erp/README.md): cách dùng từng màn hình của ERP.
 - [Quy chuẩn nhận diện](docs/BRAND_GUIDELINES.md): logo, màu, kiểu chữ, Liquid Glass và họa tiết dùng trên web, slide và ấn phẩm. Có kèm [slide bộ nhận diện (.pptx)](docs/Bo-nhan-dien-GDGoc-OJ-va-GDG-ERP.pptx).
 - [Thay đổi so với repo gốc](README-CHANGES.md).
+- [Link và tài khoản demo](docs/DEMO_ACCESS.md).
 
 ## Chạy trên máy mới
 

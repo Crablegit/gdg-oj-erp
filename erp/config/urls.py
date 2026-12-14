@@ -5,7 +5,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.http import FileResponse, Http404
 from django.urls import path
 
-from center import feedback_ai, oj_views, practice, views
+from center import exam_views, feedback_ai, leaderboard, learning_views, oj_views, practice, views
 
 assets = settings.BASE_DIR / "assets"
 asset_types = {".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
@@ -32,9 +32,13 @@ urlpatterns = [
     path("dang-xuat/", LogoutView.as_view(), name="logout"),
     path("", views.dashboard, name="home"),
     path("announcements/new/", views.announcement_create),
+    path("classes/<int:pk>/exams/<int:student_id>/", exam_views.targets, name="exam_targets"),
+    path("exams/", exam_views.library, name="exam_library"),
+    path("classes/<int:pk>/knowledge/", learning_views.curriculum, name="curriculum"),
     path("classes/", views.classes), path("classes/new/", views.class_edit),
     path("classes/<int:pk>/", views.class_detail, name="class_detail"), path("classes/<int:pk>/edit/", views.class_edit),
     path("classes/<int:pk>/state/", views.class_state),
+    path("classes/<int:pk>/leaderboard/", leaderboard.class_leaderboard, name="class_leaderboard"),
     path("classes/<int:pk>/schedule/edit/", views.change_lessons),
     path("classes/<int:pk>/enroll/", views.enroll), path("classes/<int:pk>/enroll/<int:enrollment_id>/", views.enroll),
     path("lessons/", views.lessons), path("lessons/new/", views.lesson_edit), path("lessons/<int:pk>/edit/", views.lesson_edit),
