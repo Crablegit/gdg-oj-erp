@@ -891,3 +891,23 @@ def account_edit(request, pk=None):
         messages.success(request, "Đã lưu quyền truy cập.")
         return redirect("accounts")
     return editor(request, "Sửa tài khoản" if pk else "Tạo tài khoản", form, "/accounts/")
+
+
+def csrf_failure(request, reason=""):
+    """A form sent with an expired token (sent twice, reopened with Back, or after signing in or out in another tab):
+    go back to the page instead of showing Django's 403 page. Signed-in users leaving the login page go to `next`."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    def safe(url):
+        return url and url_has_allowed_host_and_scheme(url, {request.get_host()}, request.is_secure())
+
+    login = reverse("login")
+    if request.path == login:
+        if request.user.is_authenticated:
+            target = request.POST.get("next") or request.GET.get("next")
+            return redirect(target if safe(target) else "/")
+        messages.warning(request, "Trang đăng nhập đã mở quá lâu hoặc được gửi hai lần. Hãy đăng nhập lại.")
+        return redirect(request.get_full_path())
+    messages.warning(request, "Trang đã mở quá lâu hoặc phiên đăng nhập vừa thay đổi. Hãy thử lại.")
+    referer = request.META.get("HTTP_REFERER")
+    return redirect(referer if safe(referer) else "/")
