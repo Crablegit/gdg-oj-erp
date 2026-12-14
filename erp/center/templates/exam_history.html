@@ -1,0 +1,7 @@
+{% load report_numbers %}
+<details><summary>Tiến độ theo tháng</summary>
+{% for r in g.history %}<div class="exam-line"><strong>Tháng {{ r.month|date:"m/Y" }}</strong>
+<span>{{ r.evidence.coverage }}% kiến thức</span>
+<span>{% if r.evidence.ready != None %}{{ r.evidence.ready|exam_number }}/{{ r.evidence.total|exam_number }} điểm Tin{% else %}Chưa có ước tính{% endif %}</span>
+<span>{% if r.evidence.gap != None %}Cách mốc {{ r.evidence.gap|exam_number }} điểm{% else %}Chưa đủ điểm đối chiếu{% endif %}</span></div>{% endfor %}
+<small>Mỗi tháng hiển thị lần đánh giá được duyệt gần nhất cho cùng phiên bản đề.</small></details>

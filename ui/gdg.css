@@ -547,3 +547,8 @@ hr { border-bottom-color: var(--border); }
   .gdg-entry { animation: none; }
   .gdg-theme-switch > span, .gdg-home-link { transition: none; }
 }
+.gdg-clock {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;padding:1rem;border:1px solid #8398b855;border-radius:14px;margin:1rem 0}
+.gdg-clock small {flex-basis:100%}
+.gdg-clock output {font-variant-numeric:tabular-nums}
+.gdg-clock select {max-width:100%}
+.gdg-clock button[hidden] {display:none!important}

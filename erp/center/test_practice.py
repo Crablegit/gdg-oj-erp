@@ -84,7 +84,7 @@ class PracticeReportTests(TestCase):
         self.client.force_login(self.parent.user)
         html = self.client.get(self.url).content.decode()
         sections = ["<h1>An</h1>", fields["achievement"], fields["difficulty"], fields["next_step"],
-                    "Ghi chú cũ", "Con luyện bài thế nào?"]
+                    "Ghi chú cũ", "Chi tiết luyện bài"]
         self.assertEqual(sorted(sections, key=html.index), sections)
 
     @patch("center.practice.timezone.localdate", return_value=date(2026, 12, 10))

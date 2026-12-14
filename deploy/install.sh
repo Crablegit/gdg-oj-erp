@@ -47,7 +47,7 @@ worker=$root/worker/bin
 "$worker/pip" install 'setuptools<81' wheel 'Cython<3.2'
 "$worker/pip" install --no-build-isolation 'dmoj @ git+https://github.com/DMOJ/judge-server@1245dc4158dbb9e906c4c103e1ea939e012ee79b'
 umask 077
-for key in site judge; do
+for key in site judge learning; do
     test -f "$conf/$key.key" || python3 -c 'import secrets; print(secrets.token_hex(32))' > "$conf/$key.key"
     chown root:gdgsite "$conf/$key.key"
     chmod 640 "$conf/$key.key"

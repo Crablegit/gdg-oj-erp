@@ -27,6 +27,9 @@ class OJNotVisible(OJError):
 def read_object(path, classroom_id=None):
     try:
         request = Request(OJ_URL + path)
+        key = settings.STATE / "learning.key"
+        if "/activity/" in path and key.is_file():
+            request.add_header("X-GDG-Learning", key.read_text(encoding="ascii").strip())
         if classroom_id is not None:
             token = settings.STATE / "oj-classes" / f"{classroom_id}.token"
             if token.is_file():

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block page_styles %}<link rel="stylesheet" href="/assets/exams.css"><script defer src="/assets/exams.js"></script>{% endblock %}
+{% block content %}
+<div class="exam-ui exam-work">
+{% if student %}<a href="{% url 'class_detail' classroom.pk %}?tab=students">← {{ classroom.name }}</a>
+<h1>Mục tiêu thi của {{ student.name }}</h1>
+<p>Chọn đề tham chiếu, xem đánh giá từ OJ và duyệt nhận xét để gửi gia đình.</p>
+{% if role == 'admin' %}<a href="{% url 'exam_library' %}">Quản lý kho đề chung</a>{% endif %}
+<section id="goals">
+{% for g in cards %}
+<article class="exam-card" id="goal-{{ g.pk }}">
+<div class="exam-line"><div><span class="exam-kicker">{% if g.primary %}Mục tiêu chính · {% endif %}{{ g.blueprint.spec.exam }} · {{ g.blueprint.spec.year }}</span>
+<h2>{{ g.blueprint.spec.title }}</h2>{{ g.blueprint.spec.route }} · {{ g.blueprint.spec.province }}</div>
+<form method="post" class="exam-actions">{% csrf_token %}<input name="goal" type="hidden" value="{{ g.pk }}">
+{% if not g.primary and g.blueprint.active %}<button name="action" value="primary">Đặt làm chính</button>{% endif %}
+<button name="action" value="archive" data-confirm="Ẩn mục tiêu và các báo cáo của mục tiêu này trên hồ sơ?">Gỡ mục tiêu</button></form></div>
+{% if g.blueprint.active %}
+<form method="post" class="exam-actions exam-controls">{% csrf_token %}
+<input name="goal" type="hidden" value="{{ g.pk }}">
+<label>Ngày thi dự kiến<input type="date" name="due" value="{{ g.due|date:'Y-m-d' }}"></label>
+{% if g.blueprint.spec.exam == 'Tuyển sinh 10 Chuyên' %}<label>Tổng các môn khác đã nhân hệ số<input name="other" type="number" step=".01" min="0" max="9999.99" placeholder="Có thể bỏ trống" value="{{ g.other|default_if_none:''|unlocalize }}"></label>{% endif %}
+<button name="action" value="draft">Tính từ OJ</button>
+<button name="action" value="ai" class="exam-cta" {% if not ai %}disabled{% endif %}>Tạo đánh giá với Gemini</button>
+</form>
+{% if g.draft %}<div class="exam-review"><span class="exam-kicker">Bản nháp · Chưa công bố</span>
+{% include "exam_evidence.html" with result=g.draft.evidence spec=g.blueprint.spec %}
+<form method="post">{% csrf_token %}<input type="hidden" name="goal" value="{{ g.pk }}"><input type="hidden" name="report" value="{{ g.draft.pk }}">
+<label>Nhận xét {% if g.draft.ai_used %}do Gemini đề xuất{% else %}của gia sư{% endif %}<textarea name="feedback" required maxlength="2000" rows="5" placeholder="Con làm được gì, còn vướng ở đâu và nên luyện gì tiếp?">{{ g.draft.feedback }}</textarea></label>
+<label class="exam-check"><input type="checkbox" name="approve" required> Tôi đã kiểm tra điểm, nguồn và nhận xét.</label>
+<button class="exam-cta" name="action" value="publish">Công bố cho gia đình</button></form></div>{% endif %}
+{% if g.history %}<details><summary>Đã công bố · {{ g.history.0.published|date:"d/m/Y" }}</summary>
+{% include "exam_evidence.html" with result=g.history.0.evidence spec=g.blueprint.spec %}
+<p>{{ g.history.0.feedback|linebreaksbr }}</p>{% include "exam_history.html" %}</details>{% endif %}
+{% else %}<p>Quản trị viên đã ngừng sử dụng đề. Hãy chọn phiên bản khác.</p>{% endif %}
+</article>
+{% empty %}<p class="exam-card">Chưa đặt mục tiêu. Chọn một phiên bản đã duyệt hoặc tìm đề bên dưới để bắt đầu.</p>{% endfor %}
+</section>
+{% else %}<h1>Kho đề mục tiêu</h1><p>Quản trị viên duyệt các phiên bản dùng chung. Mỗi lần cập nhật tạo một phiên bản riêng để giữ nguyên lịch sử.</p>{% endif %}
+{% if not ai %}<p class="exam-warning">Chưa cấu hình Gemini. Có thể nhập đề và nhận xét thủ công.</p>{% endif %}
+<section class="exam-card" id="versions">
+<h2>Phiên bản đã duyệt</h2>
+{% for v in versions %}<div class="exam-line">
+<details><summary>{{ v.spec.title }} · {{ v.spec.year }} · {{ v.spec.route }}</summary>
+<p>{{ v.spec.exam }} · {{ v.spec.province }} · {{ v.spec.total }} điểm · {% if v.classroom_id %}Riêng lớp{% else %}Kho chung{% endif %}</p>
+<p>{{ v.spec.rules }} <a href="{{ v.spec.source }}" target="_blank" rel="noopener noreferrer">Xem nguồn</a></p>
+{% for p in v.spec.parts %}<p>{{ p.name }} · {{ p.points }} điểm · {{ p.difficulty }} OJ · {{ p.tags|join:", "|default:"Chưa có tag" }}</p>{% endfor %}</details>
+<form method="post" class="exam-actions">{% csrf_token %}<input type="hidden" name="version" value="{{ v.pk }}">
+<a href="?copy={{ v.pk }}#editor">Tạo phiên bản mới</a>
+{% if student %}<button name="action" value="assign" class="exam-cta">Thêm mục tiêu</button>
+{% else %}<button name="action" value="retire" data-confirm="Ngừng dùng và ẩn mọi báo cáo gắn với phiên bản này?">Ngừng sử dụng</button>{% endif %}</form></div>
+{% empty %}<p>Chưa có phiên bản được duyệt. Tìm trong kho nghiên cứu hoặc nhập đề mới.</p>{% endfor %}
+</section>
+<section class="exam-card" id="search">
+<h2>Tra cứu đề và điểm chuẩn</h2>
+<form method="get" class="exam-actions" action="#search">
+<label>Địa phương<select name="province"><option value="">Toàn quốc</option>{% for p in provinces %}<option {% if province == p.province %}selected{% endif %}>{{ p.province }}</option>{% endfor %}</select></label>
+<label>Kỳ thi<select name="exam"><option value="">Tất cả kỳ thi</option>{% for e in exams %}<option {% if e == exam %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+<label>Tên đề, năm hoặc mã<input name="q" value="{{ q }}" maxlength="100" placeholder="Ví dụ D0001"></label>
+<button class="exam-cta">Tìm trong kho</button><a href="#editor">Nhập đề mới</a></form>
+{% if searching %}<p>{{ page.paginator.count }} liên kết, có thể trùng đề. Địa giới hiện tại chỉ dùng để tìm kiếm.</p>
+{% for r in page %}<div class="exam-line"><div><strong>{{ r.title }}</strong><small>{{ r.id }} · {{ r.site }} · {{ r.review }}{% if r.total %} · {{ r.total }} điểm{% endif %}</small></div>
+<div class="exam-actions"><a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">Xem nguồn</a><a href="?{{ params }}&amp;record={{ r.id }}#editor">Dùng đề</a></div></div>{% endfor %}
+<p>{% if page.has_previous %}<a href="?{{ params }}&amp;page={{ page.previous_page_number }}#search">← Trước</a>{% endif %}
+{{ page.number }} / {{ page.paginator.num_pages }}
+{% if page.has_next %}<a href="?{{ params }}&amp;page={{ page.next_page_number }}#search">Tiếp →</a>{% endif %}</p>{% endif %}
+</section>
+<section class="exam-card" id="online">
+<details {% if web %}open{% endif %}><summary>Tìm tài liệu mới trên web với Gemini</summary>
+<p>Chỉ gửi tên kỳ thi, địa phương, trường và năm. Kiểm tra lại nguồn gốc trước khi nhập đề.</p>
+<form method="post" action="#online" class="exam-actions">{% csrf_token %}
+<label>Địa phương<select name="place" required><option value="">Chọn tỉnh, thành</option>{% for p in provinces %}<option {% if province == p.province %}selected{% endif %}>{{ p.province }}</option>{% endfor %}</select></label>
+<label>Kỳ thi<select name="kind">{% for e in exams %}<option {% if exam == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+<label>Trường<select name="school"><option value="">Toàn tỉnh</option>{% for s in schools %}<option value="{{ s.id }}" data-place="{{ s.province }}">{{ s.name }}</option>{% endfor %}</select></label>
+<label>Năm<input type="number" required min="1990" max="2100" name="year" value="{{ this_year }}"></label>
+<button name="action" value="search" class="exam-cta" {% if not ai %}disabled{% endif %}>Tìm trên web</button><button id="direct-search" type="button">Mở Google</button></form>
+{% if web %}<h3>Kết quả chưa duyệt</h3><p id="web-summary">{{ web.summary|linebreaksbr }}</p>
+<ol>{% for href,label in web.sources.items %}<li><a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ label }}</a></li>{% endfor %}</ol>
+{% if web.suggestions %}<iframe title="Gợi ý tìm kiếm của Google" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="{{ web.suggestions }}" style="width:100%;border:0;height:110px"></iframe>{% endif %}
+<button type="button" id="use-summary">Chuyển tóm tắt sang phần phân tích</button>{% endif %}
+</details></section>
+<section id="editor" class="exam-card">
+<h2>{% if record %}{{ record.title }}{% else %}Nhập và kiểm tra đề{% endif %}</h2>
+<p>Chỉ dùng cho đề thi Tin. Nếu xét lớp Tin bằng môn Toán, không sử dụng kết quả OJ để ước tính.</p>
+{% if scores %}<details><summary>Mốc xét tuyển tham khảo · {{ scores|length }} dòng</summary>
+{% for s in scores %}<div class="exam-line"><div>{{ s.name }} · {{ s.route }} {% if s.nv %} · NV{{ s.nv }}{% endif %} · {{ s.cutoff }} điểm ({{ s.year }})<small>{{ s.kind }} · {{ s.note }}</small></div>
+<div class="exam-actions"><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">Đối chiếu</a>
+{% if s.kind != "Khác nguồn" and s.kind != "Tạm thời" and 'Toán' not in s.route and 'TH1' not in s.route and 'Toán chuyên' not in s.note %}<button type="button" data-score="{{ forloop.counter0 }}">Điền mốc</button>{% endif %}</div></div>{% endfor %}</details>{% endif %}
+<form id="exam-editor" method="post" action="#editor">{% csrf_token %}
+{{ form.non_field_errors }}
+<div class="exam-fields">{% for field in form %}{% if field.name != 'confirm' %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endif %}{% endfor %}</div>
+<details {% if extract %}open{% endif %}><summary>Phân tích đề với Gemini</summary>
+<label>Dán đề, ràng buộc và hướng dẫn chấm công khai. Không nhập thông tin học sinh.
+<textarea name="extract" rows="6" maxlength="16000">{{ extract }}</textarea></label>
+<button name="action" value="analyze" formnovalidate {% if not ai %}disabled{% endif %}>Gợi ý phần điểm, tag và độ khó</button>
+</details>
+<h3>Phân bổ điểm</h3><p>Mỗi dòng là một phần điểm độc lập. Chọn tất cả tag bắt buộc. Để trống tag nếu chưa rõ, phần đó vẫn tính vào tổng điểm.</p>
+<div id="part-list"></div>
+<div class="exam-line"><button type="button" id="add-part">+ Thêm phần điểm</button><strong id="part-sum" aria-live="polite"></strong></div>
+<input type="hidden" name="parts" id="parts-json">
+<label class="exam-check">{{ form.confirm }}{{ form.confirm.label }}</label>{{ form.confirm.errors }}
+<button class="exam-cta" name="action" value="save">Duyệt và lưu {% if student %}cho lớp{% else %}vào kho chung{% endif %}</button>
+</form></section>
+{{ parts|json_script:"initial-parts" }}{{ tags|json_script:"exam-tags" }}{{ levels|json_script:"exam-levels" }}{{ scores|json_script:"exam-scores" }}
+</div>{% endblock %}

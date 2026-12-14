@@ -16,7 +16,7 @@ from .billing import ledger
 from .oj import OJError, read_object
 
 
-def activity_pages(profile_id, classroom, contest_ids, start):
+def activity_pages(profile_id, classroom, contest_ids, start, evidence=None):
     params = {}
     if start:
         params["since"] = timezone.make_aware(datetime.combine(start, time.min)).isoformat()
@@ -48,12 +48,36 @@ def activity_pages(profile_id, classroom, contest_ids, start):
                 raise ValueError
         except (TypeError, KeyError, ValueError, OverflowError) as error:
             raise OJError("Dữ liệu luyện bài chưa đầy đủ.") from error
+        if evidence is not None:
+            meta = page.get("learning", {})
+            if not isinstance(meta, dict) or not isinstance(page.get("ungraded", []), list):
+                raise OJError("Dữ liệu chủ đề không hợp lệ.")
+            for key, item in meta.items():
+                if (not key.isdecimal() or not isinstance(item, dict) or type(item.get("points")) is not int
+                        or not isinstance(item.get("tags"), list) or type(item.get("seconds", 0)) is not int):
+                    raise OJError("Dữ liệu chủ đề không hợp lệ.")
+                for field in ("opened", "switched"):
+                    if item.get(field):
+                        try:
+                            if timezone.is_naive(datetime.fromisoformat(item[field])):
+                                raise ValueError
+                        except (ValueError, TypeError) as exc:
+                            raise OJError("Thời điểm làm bài không hợp lệ.") from exc
+                if evidence["meta"].get(key, {}).get("timed"):
+                    item["timed"] = True
+            evidence["events"].update((row[0], row) for row in events if row[0] not in page.get("ungraded", []))
+            evidence["meta"].update(meta)
         yield members, events
         if not page["more"]:
             return
 
 
-def student_activity(student, account, start, today):
+def student_activity(student, account, start, today, evidence=None):
+    since = start
+    if evidence is not None:
+        evidence.update(events={}, meta={})
+        if start:
+            since = min(start, timezone.localdate() - timedelta(days=55))
     roster = Attendance.objects.filter(student=student, lesson__cancelled_at__isnull=True)
     lessons = roster.filter(lesson__date__lte=today)
     if start:
@@ -71,14 +95,14 @@ def student_activity(student, account, start, today):
         groups[room].add(contest)
 
     events = {}
-    for _, rows in activity_pages(account.profile_id, 0, (), start):
+    for _, rows in activity_pages(account.profile_id, 0, (), since, evidence):
         events.update((row[0], row) for row in rows)
     problem_assignments = defaultdict(set)
     readable = set()
     for room, contest_ids in groups.items():
         ids = sorted(contest_ids)
         for offset in range(0, len(ids), 100):
-            for members, rows in activity_pages(account.profile_id, room, ids[offset:offset + 100], start):
+            for members, rows in activity_pages(account.profile_id, room, ids[offset:offset + 100], since, evidence):
                 readable.update(members)
                 for contest, problems in members.items():
                     for problem in problems:
@@ -337,23 +361,27 @@ def report(request, pk):
     feedback = [item for item in student.period_feedback.filter(start__lte=end).select_related("author__person")
                 .order_by("-start", "-pk") if start is None or item.end >= start][:12]
     context["feedback"] = sorted(feedback, key=lambda item: not item.achievement)
-    context["has_summary"] = any(item.achievement for item in feedback)
     lesson_feedback = published_lesson_feedback(student).filter(lesson__date__lte=end)
     if start:
         lesson_feedback = lesson_feedback.filter(lesson__date__gte=start)
     context["lesson_feedback"] = lesson_feedback[:10]
     if "message" in context:
         return render(request, "practice.html", context)
+    from .learning import summary
+    evidence = {}
     account = getattr(student, "oj_account", None)
     if not account:
         context["message"] = "Học sinh chưa liên kết tài khoản luyện bài."
     else:
         try:
-            rows, context["partial"], context["homework_progress"] = student_activity(student, account, start, end)
+            rows, context["partial"], context["homework_progress"] = student_activity(student, account, start, end, evidence)
             context.update(chart(rows, period, start, end, included))
-            context["unsolved"] = context["total"] - context["solved"]
         except OJError:
             context["message"] = "Chưa tải được lịch sử luyện bài. Vui lòng thử lại sau."
+    available = account and not context.get("message") and not context.get("partial")
+    from .exams import published_goals
+    context["exam_goals"] = published_goals(student, classrooms)
+    context.update(summary(student, classrooms, evidence if available else {}, today))
     return render(request, "practice.html", context)
 
 

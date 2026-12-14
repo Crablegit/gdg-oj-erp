@@ -2,7 +2,7 @@
 {% block content %}
 <header class="heading class-heading">
   <div>
-    <div class="toolbar"><h1>{{ classroom.name }}</h1>{% if role == 'admin' %}<a class="button button-sm" href="/classes/{{ classroom.pk }}/edit/#id_name">{% include "icon.html" with icon="edit" %}Đổi tên</a>{% endif %}</div>
+    <div class="toolbar"><h1>{{ classroom.name }}</h1>{% if role == 'admin' or role == 'tutor' %}<a class="button button-sm" href="{% url 'curriculum' classroom.pk %}">Kiến thức của lớp</a>{% endif %}{% if role == 'admin' %}<a class="button button-sm" href="/classes/{{ classroom.pk }}/edit/#id_name">{% include "icon.html" with icon="edit" %}Đổi tên</a>{% endif %}</div>
     <p>Gia sư phụ trách: <strong>{{ classroom.tutor.name }}</strong><span class="class-divider">|</span>
       Học phí/buổi: <strong>{{ rate }}</strong>{% if classroom.end_date %}<span class="class-divider">|</span>Kết thúc: {{ classroom.end_date|date:"d/m/Y" }}{% endif %}</p>
   </div>
@@ -99,14 +99,14 @@
       <td><a class="table-title" href="/students/{{ record.student_id }}/profile/">{{ record.student.name }}</a></td><td>{{ record.joined_on|date:"d/m/Y" }}</td>
       <td>{{ record.rate|default_if_none:"Theo lớp" }}</td>
       <td>{% if record.left_on %}<span class="badge">Nghỉ từ {{ record.left_on|date:"d/m/Y" }}</span>{% else %}<span class="badge good">Đang học</span>{% endif %}</td>
-      <td class="cell-action">{% if not record.left_on %}<a class="button button-sm" href="/classes/{{ classroom.pk }}/enroll/{{ record.pk }}/">Sửa ghi danh</a>{% else %}—{% endif %}</td>
+      <td class="cell-action">{% if not record.left_on %}<a class="button button-sm" href="{% url 'exam_targets' classroom.pk record.student_id %}">Mục tiêu thi</a> <a class="button button-sm" href="/classes/{{ classroom.pk }}/enroll/{{ record.pk }}/">Sửa ghi danh</a>{% else %}—{% endif %}</td>
     </tr>{% empty %}<tr><td class="empty" colspan="5">Chưa có ghi danh phù hợp.</td></tr>{% endfor %}</tbody>
   </table></div>
   {% else %}
   <div class="scroll portal-table" tabindex="0" aria-label="Học sinh trong lớp"><table>
     <thead><tr><th scope="col">Họ và tên</th><th scope="col">Mã hồ sơ</th><th scope="col">Trường và khối lớp</th></tr></thead>
     <tbody>{% for student in students %}
-      <tr><td><a href="/students/{{ student.pk }}/profile/">{{ student.name }}</a></td><td>#{{ student.pk }}{% if role == "tutor" %}<small><a href="{% url 'feedback_edit' student.pk %}">Nhận xét</a></small>{% endif %}</td>
+      <tr><td><a href="/students/{{ student.pk }}/profile/">{{ student.name }}</a></td><td>#{{ student.pk }}{% if role == "tutor" %}<small><a href="{% url 'exam_targets' classroom.pk student.pk %}">Mục tiêu thi</a></small><small><a href="{% url 'feedback_edit' student.pk %}">Nhận xét</a></small>{% endif %}</td>
         <td>{{ student.school|default:"—" }}{% if student.grade %} · {{ student.get_grade_display }}{% endif %}</td></tr>
       {% empty %}<tr><td colspan="3" class="empty">Chưa có học sinh trong danh sách.</td></tr>{% endfor %}
     </tbody>

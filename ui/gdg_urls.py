@@ -10,6 +10,7 @@ from django.urls import path
 from django.views.decorators.http import require_http_methods
 
 from dmoj.urls import urlpatterns as upstream
+from gdg_catalog import clock
 from gdg_catalog.views import CatalogList, CatalogRandom
 from judge.models import Contest, ContestParticipation, ContestSubmission, Problem, Profile, Submission
 from judge.views.api.api_v2 import APIContestDetail, APIDetailView
@@ -134,13 +135,19 @@ class ERPActivity(APIDetailView):
         rows = rows.exclude(contest__participation__is_disqualified=True)
         rows = list(rows.order_by('pk').only('pk', 'problem_id', 'contest_object_id', 'date', 'status',
                                             'result', 'case_points', 'case_total', 'is_pretested')[:1001])
-        return {'profile': profile.pk, 'members': members, 'more': len(rows) > 1000,
+        extra = {}
+        if clock.authorized(self.request):
+            extra['ungraded'] = [s.pk for s in rows[:1000] if s.is_pretested or s.status not in ('D', 'CE')]
+            extra['learning'] = clock.evidence(profile, rows[:1000],
+                                                public_problems, since, not classroom and not after)
+        return {**extra, 'profile': profile.pk, 'members': members, 'more': len(rows) > 1000,
                 'rows': [[s.pk, s.date.isoformat(), s.problem_id, s.contest_object_id,
                           s.status == 'D' and not s.is_pretested and s.result_class == 'AC'] for s in rows[:1000]]}
 
 
 catalog_views = {'problem_list': CatalogList, 'problem_random': CatalogRandom}
 urlpatterns = [
+    path('study-clock/<int:pk>/', clock.update),
     path('api/erp/classes/<int:classroom_id>/activity/<int:pk>', ERPActivity.as_view()),
     path('api/erp/classes/<int:classroom_id>/contest/<slug:contest>', ERPContest.as_view()),
     path('accounts/register/', register),
