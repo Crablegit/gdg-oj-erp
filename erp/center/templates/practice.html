@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block page_styles %}<link rel="stylesheet" href="/assets/practice.css?v=4">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/assets/exams.css"><link rel="stylesheet" href="/assets/learning.css?v=2"><link rel="stylesheet" href="/assets/practice.css?v=4">{% endblock %}
 {% block content %}
 <div class="practice-report">
   <a class="back" href="{% url 'person_profile' 'students' student.pk %}">← Hồ sơ học sinh</a>
@@ -11,19 +11,10 @@
       </div>
       {% include "brand_art.html" with art_icon="document" %}
     </div>
+    {% include "learning.html" %}
     <section class="feedback-summary" aria-labelledby="feedback-title">
       <h2 id="feedback-title">Nhận xét của gia sư</h2>
-      {% if not has_summary %}
-        {% if not feedback %}<p>Gia sư chưa công bố nhận xét trong khoảng thời gian này.</p>{% endif %}
-        {% if total and not partial %}
-          <p class="practice-dates">Theo bài luyện từ {{ first|date:"d/m/Y" }} đến {{ end|date:"d/m/Y" }}</p>
-        {% endif %}
-        <dl class="feedback-lines">
-          <div><dt>Con đã làm được gì?</dt><dd>{% if total and not partial %}Con làm đúng {{ solved }} trong {{ total }} bài đã thử.{% else %}Chưa đủ thông tin để nêu một kỹ năng cụ thể.{% endif %}</dd></div>
-          <div><dt>Con còn vướng ở đâu?</dt><dd>{% if total and not partial %}{% if unsolved %}Còn {{ unsolved }} bài con đã thử nhưng chưa đạt trọn điểm.{% else %}Các bài con đã thử đều đạt trọn điểm.{% endif %}{% else %}Chưa có đủ dữ liệu để xác định.{% endif %}</dd></div>
-          <div><dt>Gợi ý trước buổi tới</dt><dd>{% if total and not partial %}{% if unsolved %}Con chọn một bài chưa đạt trọn điểm, thử lại và ghi ra bước cần hỏi gia sư.{% else %}Con chọn một bài đã làm đúng và thử giải thích lại cách làm.{% endif %}{% else %}Con xem lại bài gần nhất và đánh dấu chỗ muốn hỏi gia sư.{% endif %}</dd></div>
-        </dl>
-      {% endif %}
+      {% if not feedback %}<p>Gia sư chưa công bố nhận xét trong khoảng thời gian này.</p>{% endif %}
       {% for item in feedback %}
         <article>
           <h3 class="feedback-author">{{ item.author.person.name|default:"Trung tâm" }} · {{ item.label }}</h3>
@@ -64,7 +55,7 @@
     {% empty %}<p>Chưa ghi nhận lớp đang theo học.</p>{% endfor %}
   </header>
   <section class="panel practice-card" aria-labelledby="practice-title" data-glass-reflection>
-    <h2 id="practice-title">Con luyện bài thế nào?</h2>
+    <h2 id="practice-title">Chi tiết luyện bài</h2>
     <form method="get" class="practice-controls" novalidate>
       <input type="hidden" name="filters" value="1">
       <input type="hidden" name="attendance_month" value="{{ attendance.month|date:'Y-m' }}">

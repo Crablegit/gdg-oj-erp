@@ -302,3 +302,80 @@ class LeaderboardEntry(models.Model):
     class Meta:
         ordering = ["rank", "student__name"]
         constraints = [models.UniqueConstraint(fields=["board", "student"], name="unique_leaderboard_student")]
+
+
+class LearningTopic(models.Model):
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="topics")
+    code = models.CharField(max_length=3)
+    position = models.PositiveSmallIntegerField(default=1)
+    target = models.PositiveSmallIntegerField(default=1200)
+    taught = models.BooleanField(default=False)
+    published = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position", "code"]
+        unique_together = ("classroom", "code")
+
+
+class TopicReview(models.Model):
+    topic = models.ForeignKey(LearningTopic, on_delete=models.CASCADE, related_name="reviews")
+    student = models.ForeignKey(Person, on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    mark = models.PositiveSmallIntegerField(null=True)
+    override = models.CharField(max_length=16, blank=True)
+    reason = models.CharField(max_length=400, blank=True)
+    automatic = models.CharField(max_length=16)
+
+    class Meta:
+        ordering = ["-pk"]
+
+
+class InsightSelection(models.Model):
+    fingerprint = models.CharField(max_length=64, unique=True)
+    codes = models.JSONField()
+
+
+class ExamBlueprint(models.Model):
+    """Reviewed, immutable exam version. Only admins can share versions across classes."""
+    classroom = models.ForeignKey(Classroom, null=True, on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    active = models.BooleanField(default=True)
+    spec = models.JSONField()
+
+
+class ExamGoal(models.Model):
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE)
+    student = models.ForeignKey(Person, on_delete=models.CASCADE)
+    blueprint = models.ForeignKey(ExamBlueprint, on_delete=models.PROTECT)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    primary = models.BooleanField(default=False)
+    active = models.BooleanField(default=True)
+    due = models.DateField(null=True)
+    other = models.DecimalField(max_digits=6, decimal_places=2, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "classroom"], condition=models.Q(active=True, primary=True),
+                                    name="one_primary_exam_per_class"),
+            models.UniqueConstraint(fields=["student", "classroom", "blueprint"], condition=models.Q(active=True),
+                                    name="one_active_goal_per_version"),
+        ]
+
+
+class ExamReport(models.Model):
+    goal = models.ForeignKey(ExamGoal, related_name="reports", on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+    evidence = models.JSONField()
+    feedback = models.TextField(blank=True)
+    ai_used = models.BooleanField(default=False)
+    reviewer = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    published = models.DateTimeField(null=True)
+    month = models.DateField(null=True)
+    current = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["goal", "month"], condition=models.Q(current=True),
+                                               name="one_current_exam_per_month")]

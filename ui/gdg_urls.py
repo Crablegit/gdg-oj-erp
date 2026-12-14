@@ -10,6 +10,7 @@ from django.urls import path
 from django.views.decorators.http import require_http_methods
 
 from dmoj.urls import urlpatterns as upstream
+from gdg_catalog import clock
 from gdg_catalog.views import CatalogList, CatalogRandom
 from judge.models import Contest, ContestParticipation, ContestSubmission, Problem, Profile, Submission
 from judge.views.api.api_v2 import APIContestDetail, APIDetailView
@@ -145,11 +146,16 @@ class ERPActivity(APIDetailView):
             ids = {s.problem_id for s in rows}
             problems = Problem.objects.filter(pk__in=ids).values_list('pk', 'points', 'gdg_metadata__level')
             data['problems'] = {str(pk): [points, level or ''] for pk, points, level in problems}
+        if clock.authorized(self.request):
+            # For the ERP learning pages: submissions not yet officially judged, and study-clock evidence.
+            data['ungraded'] = [s.pk for s in rows if s.is_pretested or s.status not in ('D', 'CE')]
+            data['learning'] = clock.evidence(profile, rows, public_problems, since, not classroom and not after)
         return data
 
 
 catalog_views = {'problem_list': CatalogList, 'problem_random': CatalogRandom}
 urlpatterns = [
+    path('study-clock/<int:pk>/', clock.update),
     path('api/erp/classes/<int:classroom_id>/activity/<int:pk>', ERPActivity.as_view()),
     path('api/erp/classes/<int:classroom_id>/contest/<slug:contest>', ERPContest.as_view()),
     path('accounts/register/', register),

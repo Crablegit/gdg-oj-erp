@@ -45,3 +45,21 @@ class ProblemMetadata(models.Model):
     class Meta:
         verbose_name = 'phân loại bài tập'
         verbose_name_plural = 'phân loại bài tập'
+
+class StudyClock(models.Model):
+    profile = models.ForeignKey('judge.Profile', on_delete=models.CASCADE)
+    problem = models.ForeignKey('judge.Problem', on_delete=models.CASCADE)
+    owner = models.CharField(max_length=64, blank=True)
+    opened = models.DateTimeField()
+    touched = models.DateTimeField()
+    tick = models.DateTimeField()
+    seconds = models.FloatField(default=0)
+    assistance = models.CharField(max_length=12, blank=True)
+    switched = models.DateTimeField(null=True)
+    destination = models.ForeignKey('judge.Problem', null=True, related_name='+', on_delete=models.SET_NULL)
+    returned = models.BooleanField(default=False)
+    complete = models.BooleanField(default=False)
+    waiting = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ('profile', 'problem')

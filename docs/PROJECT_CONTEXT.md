@@ -133,3 +133,32 @@ Dùng quy mô vừa đủ. Khi trình bày hồ sơ hư cấu hoặc dữ liệu
 - [Quy chuẩn nhận diện](BRAND_GUIDELINES.md) ghi logo, màu, kiểu chữ, họa tiết và mẫu bố cục dùng chung cho web và slide. Các giá trị triển khai nằm trong [theme dùng chung](../erp/assets/gdg-theme.css); ERP nạp trực tiếp qua `erp.css`, còn `ui/install.py` chép theme sang DMOJ.
 - Trang chủ OJ dùng khối mã, terminal kính, ngoặc nhọn và con trỏ. Trang chủ ERP và báo cáo phụ huynh dùng chung mẫu minh họa cho lịch và tài liệu. Quỹ đạo chấm, bậc pixel, vòng vàng và tia sáng nối các màn hình với nhau. Ba hàng nhận xét vẫn giữ nhãn chữ; biểu mẫu, quyền xem, khoảng thời gian và dữ liệu vẫn dùng luồng cũ.
 - Trang **Theo dõi con** của phụ huynh hiện lớp đang học, nhận xét gần nhất của gia sư, điểm danh 14 ngày và buổi học kế tiếp, và đổi được giữa các con đã liên kết. Trang đọc dữ liệu ERP; nút xem bài luyện mở thẳng phần luyện tập trong báo cáo.
+
+## Hồ sơ học tập và đồng hồ OJ · 14/12/2026
+
+- Xem [cách dùng, tiêu chí và triển khai](LEARNING.md). ERP thêm màn hình Kiến thức của lớp, đánh giá theo 44 tag, lịch sử ghi đè có lý do và 21 mã nhận xét. Gemini chỉ chọn mã đủ điều kiện. OJ ghi thời gian và mức hỗ trợ trong gdg_catalog. Để đọc dữ liệu này cần khóa learning.key riêng và quyền contest cũ.
+- Đã kiểm tra 68 kiểm thử ERP trên SQLite, giao diện 390/1366 px, bộ cài DMOJ lặp lại và đồng hồ trên phiên Debian QEMU tạm thời với MariaDB, gồm chờ chấm, AC và chấm lại bằng lượt nộp giả. Máy ảo thử đã tắt. Chưa triển khai vào dữ liệu chính, chưa gọi Gemini thật cho chức năng mới. Cần hiệu chỉnh ngưỡng với dữ liệu đủ lớn.
+- Hồ sơ phụ huynh nhóm 44 tag thành 8 nhóm, theo thứ tự xuất hiện trong chương trình gia sư công bố. Lớp có trên 6 mục mặc định thu gọn, mỗi cột mở một nhóm. Đã đạt 69 kiểm thử ERP và thử mở cả 8 nhóm bằng Chrome ở 320, 390 và 1366 px với dữ liệu giả.
+
+## Tư liệu mục tiêu kỳ thi · 14/12/2026
+
+- [Ghi chú nghiên cứu và quyết định sản phẩm](EXAM_RESEARCH.md) · [Tra cứu ngoại tuyến](../data/exam-research/index.html) · [Dữ liệu mẫu](../data/exam-research/catalog.json). Đã lập chỉ mục 156 hồ sơ chuyên 10, HSG THCS và HSG THPT. Xem kỹ 17 hồ sơ, ghi 106 nhóm điểm từ 35 bài và 10 dòng xét tuyển. Đã kiểm tra tổng điểm và giao diện 390/1366 px. Ghi rõ sai khác nguồn, chặn công bố mặc định. TikTok chưa có video xác minh được.
+- Mở rộng ngày 14/12/2026 với [báo cáo toàn quốc](EXAM_RESEARCH.md) và [bảng tra cứu](../data/exam-research/toan-quoc.html). `nationwide.json` có 34 tỉnh, 82 trường, 1.145 URL qua nhiều năm, 474 trang đã mở, 148 trang có điểm từng bài và 63 trường có mốc điểm Tin 2026 tham khảo. Đã kiểm tra Excel, 2.286 đích liên kết khớp dữ liệu và giao diện 390/1366 px. Còn 15 trường cần xác minh, phải khử trùng đề liên kho và duyệt nguồn trước khi dùng.
+- [Mục tiêu thi trên ERP](EXAM_GOALS.md) đã tích hợp kho nghiên cứu ở chế độ tra cứu. Migration 0017 tạo phiên bản đề đã duyệt, mục tiêu theo học sinh trong lớp và báo cáo theo tháng. Mã chính ở `erp/center/exams.py`, `exam_views.py`, `templates/exam_*.html` và `erp/assets/exams.*`. Gia sư đặt nhiều mục tiêu, xem dự thảo Gemini, duyệt để gia đình xem trong Hồ sơ học tập. Quản trị viên quản lý phiên bản chung. Không nhập hàng loạt tài liệu chưa xác minh.
+- Kiểm chứng 14/12/2026 trên SQLite tách riêng với tài khoản và lượt nộp OJ giả. 79 kiểm thử ERP đạt, giao diện kiểm tra tại 390 và 1366 px. Đã thử Gemini thật cho nhận xét và tách đề. Đã kiểm tra bản nháp ẩn trước khi duyệt và hiển thị sau công bố. Tìm web qua Gemini gặp HTTP 429, có nút mở Google và kho cục bộ. Lịch sử theo tháng cập nhật khi gia sư duyệt. Chưa chạy migration trên Supabase hay thử với dữ liệu học sinh thật. Cần hiệu chuẩn quy tắc ước tính.
+
+## Video demo sản phẩm
+
+- **14/12/2026:** `docs/demo-gdgoc-oj-erp.mp4` là video motion graphic dài 28,3 giây, 1920×1080, 30 fps, H.264/AAC, có lời thuyết minh tiếng Việt và không có nhạc nền. Video giới thiệu luồng GDGoc OJ → GDG ERP → phụ huynh và Gemini hỗ trợ nhận xét. Các màn hình trong video là giao diện minh họa, dùng dữ liệu demo mốc 14/12/2026; đây không phải bản quay trực tiếp từ trình duyệt.
+
+## Gộp và triển khai bản của nhóm · 14/12/2026
+
+- Repo `IUsedToHaveALife/gdg-oj-erp-learning` (remote `friend`, commit `dadffcd`: hồ sơ học tập, đồng hồ OJ, mục tiêu thi) tách ra từ `224b4d2`, trước các commit WSL, bảng xếp hạng và tunnel. Đã gộp vào nhánh `deploy/learning-merge`:
+  - `activity_pages` nhận cả `evidence` (hồ sơ học tập, tham số thứ 5) và `details` (bảng xếp hạng, truyền bằng tên).
+  - API `/api/erp/classes/.../activity/...` trả cả `results`/`problems` (khi `detail=1`) và `ungraded`/`learning` (khi có khóa learning).
+  - Hai migration `0016_leaderboard` và `0016_learning` được nối bằng `0018_merge_0016_leaderboard_0017_exam_goals`.
+- 88 kiểm thử ERP đạt trên SQLite sau khi gộp.
+- OJ trong WSL: chép `ui/` và `deploy/` vào `/opt/gdg-oj/project`, tạo `/etc/gdg-oj/learning.key`, chạy `ui/install.py`, migrate (`gdg_catalog.0002_clock`), collectstatic, khởi động lại `gdg-web`. Không chạy `import_sample.py`. Bản sao trước khi cập nhật: `/opt/gdg-oj/backup-before-learning-20261214.tgz`. Khóa learning đã chép vào `.local/erp-supabase/learning.key`.
+- ERP trên Supabase: `localerp` đã chạy `0016_learning`, `0017_exam_goals`, `0018_merge` (chỉ tạo bảng mới).
+- Link Quick Tunnel tối 14/12/2026 (đổi mỗi lần chạy): ERP `https://unsubscribe-easily-interest-viii.trycloudflare.com`, OJ `https://lanes-staffing-outlets-limiting.trycloudflare.com`. Lần này Cloudflare trả `429` khi tạo tunnel thứ hai liên tiếp; thử lại sau khoảng 5 phút thì được.
+- Các trang ERP mới (`/exams/`, `/classes/1/knowledge/`, `/classes/1/exams/10/`, bảng xếp hạng, báo cáo học sinh 31 có đọc dữ liệu học tập từ OJ) trả 200 với tài khoản admin trên dữ liệu Supabase. Chưa thử các luồng mới bằng trình duyệt với tài khoản gia sư, phụ huynh và học sinh; chưa thử đồng hồ luyện bài trên OJ bằng một lượt làm bài thật. Nhánh `deploy/learning-merge` chưa commit.

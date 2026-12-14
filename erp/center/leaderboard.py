@@ -129,11 +129,11 @@ def _homework_windows(classroom):
 
 def _student_history(account, classroom, contest_ids):
     problems, events, members = {}, {}, {}
-    for _, rows in activity_pages(account.profile_id, 0, (), None, problems):
+    for _, rows in activity_pages(account.profile_id, 0, (), None, details=problems):
         events.update((row[0], row) for row in rows)
     ids = sorted(contest_ids)
     for offset in range(0, len(ids), 100):
-        for page, rows in activity_pages(account.profile_id, classroom.pk, ids[offset:offset + 100], None, problems):
+        for page, rows in activity_pages(account.profile_id, classroom.pk, ids[offset:offset + 100], None, details=problems):
             members.update(page)
             events.update((row[0], row) for row in rows)
     return list(events.values()), problems, members

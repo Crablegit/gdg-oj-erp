@@ -1,0 +1,27 @@
+{% load report_numbers %}
+<div class="exam-metrics">
+<div><small>Điểm Tin có căn cứ</small><strong>{% if result.ready != None %}{{ result.ready|exam_number }} / {{ result.total|exam_number }}{% else %}Chưa đủ dữ liệu{% endif %}</strong>
+<small>{{ result.practice|exam_number }} điểm cần luyện · {{ result.unknown|exam_number }} điểm chưa rõ</small></div>
+<div><small>Kiến thức đã vững</small><strong>{{ result.coverage }}%</strong>
+<progress value="{{ result.coverage }}" max="100">{{ result.coverage }}%</progress><small>{{ result.mastered }}/{{ result.requirements }} yêu cầu</small></div>
+{% if result.cutoff != None %}<div><small>Mốc tham khảo {{ result.cutoff|exam_number }} điểm</small>
+<strong>{% if result.gap == None %}Chưa so sánh{% elif result.gap %}Còn {{ result.gap|exam_number }} điểm{% else %}Đã chạm mốc{% endif %}</strong>
+{% if result.combined != None %}<small>Điểm đối chiếu {{ result.combined|exam_number }}</small>{% endif %}
+{% if result.other == None %}<small>Chưa có tổng điểm môn khác.</small>{% elif spec.exam == 'Tuyển sinh 10 Chuyên' %}<small>Môn khác {{ result.other|exam_number }} · Hệ số Tin {{ spec.weight }}</small>
+<small>Cần {{ result.required|exam_number }} điểm Tin{% if result.required > result.total %}, vượt thang điểm{% endif %}</small>{% endif %}</div>{% endif %}
+</div>
+{% if result.notice %}<p class="exam-warning">{{ result.notice }}</p>{% endif %}
+<small>Dữ liệu 8 tuần đến {{ result.as_of|exam_date }}{% if result.due %} · Ngày thi dự kiến {{ result.due|exam_date }}{% endif %}. Đây là ước tính theo đề tham chiếu, chưa dự báo kết quả thi.</small>
+<details {% if g.draft %}open{% endif %}><summary>Con làm được phần nào?</summary>
+{% for p in result.parts %}<div class="exam-line">
+<div><strong>{{ forloop.counter }}. {{ p.name }}</strong><small>{{ p.difficulty }} OJ · {{ p.points|exam_number }} điểm</small>
+{% for c in p.checks %}<small>{{ c.title }} · Đúng {{ c.solved }}/{{ c.count }} bài · {{ c.label }}{% if c.adjusted %} (gia sư điều chỉnh){% endif %}</small>{% empty %}<small>Chưa xác định kiến thức tương ứng.</small>{% endfor %}</div>
+<span class="exam-status {{ p.status }}">{% if p.status == 'ready' %}Đã vững{% elif p.status == 'practice' %}Cần luyện{% else %}Chưa đủ dữ liệu{% endif %}</span>
+</div>{% endfor %}</details>
+{% if result.plan %}<h3>Ưu tiên ôn tập{% if result.days %} · Còn {{ result.days }} ngày khi đánh giá{% endif %}</h3><ol>
+{% for p in result.plan %}<li>{% if p.diagnose %}Kiểm tra đầu vào{% else %}Luyện bài {{ p.difficulty }} OJ{% endif %} · {{ p.name }} ({{ p.points|exam_number }} điểm){% if p.skills %} · {{ p.skills|join:", " }}{% endif %}</li>{% endfor %}</ol>{% endif %}
+<details><summary>Căn cứ và cách tính</summary>
+<p>Tính riêng từng cặp kiến thức và độ khó. Mỗi phần chỉ được cộng khi con đã vững tất cả kiến thức ở mức yêu cầu. Mỗi phần chưa gắn tag vẫn tính là một yêu cầu chưa rõ. Điểm chưa rõ không đồng nghĩa với điểm mất.</p>
+<p>Mỗi kiến thức cần ít nhất 5 bài trong 8 tuần để đánh giá tự động. Mức độ tự làm, thời gian và đánh giá của gia sư được tính khi có dữ liệu. Điều chỉnh của gia sư chỉ áp dụng ở đúng độ khó.</p>
+<p>{{ spec.rules }}</p>
+<a target="_blank" rel="noopener noreferrer" href="{{ spec.source }}">Nguồn đề</a> {% if spec.benchmark %} · <a target="_blank" rel="noopener noreferrer" href="{{ spec.benchmark }}">Nguồn mốc điểm</a>{% endif %}</details>

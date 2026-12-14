@@ -512,7 +512,7 @@ def _http_error_message(error, model):
     return "Gemini đang gặp lỗi. Vui lòng thử lại sau."
 
 
-def ask_gemini(prompt, system=SYSTEM):
+def ask_gemini(prompt, system=SYSTEM, *, selection=False, schema=None, search=False):
     key = api_key()
     if not key:
         raise FeedbackError("Chưa cấu hình khóa Gemini (GEMINI_API_KEY trong tệp .env). Bạn vẫn có thể tự viết nhận xét.")
@@ -530,16 +530,40 @@ def ask_gemini(prompt, system=SYSTEM):
                                "properties": {name: text for name in (*LINES, "note")}},
         },
     }
+    if selection:
+        body["generationConfig"].update(temperature=0, responseSchema={
+            "type": "OBJECT", "required": ["codes"],
+            "properties": {"codes": {"type": "ARRAY", "items": text}},
+        })
+    if schema is not None:
+        body["generationConfig"].update(temperature=0, responseSchema=schema)
+    if search:
+        body["tools"] = [{"google_search": {}}]
+        body["generationConfig"].pop("responseMimeType")
+        body["generationConfig"].pop("responseSchema")
     request = Request(GEMINI_URL.format(model=quote(model, safe="-._")), data=json.dumps(body).encode(),
                       headers={"Content-Type": "application/json", "x-goog-api-key": key})
     try:
-        with urlopen(request, timeout=TIMEOUT) as response:
+        with urlopen(request, timeout=4 if selection else TIMEOUT) as response:
             data = json.load(response)
         candidate = data["candidates"][0]
         if candidate.get("finishReason") == "MAX_TOKENS":
             raise FeedbackError("Gemini dừng trước khi viết xong bản nháp. Vui lòng thử lại.")
-        draft = json.loads("".join(part.get("text", "") for part in candidate["content"]["parts"]
-                                   if not part.get("thought")))
+        content = "".join(part.get("text", "") for part in candidate["content"]["parts"]
+                          if not part.get("thought"))
+        if search:
+            metadata = candidate.get("groundingMetadata", {})
+            sources = {}
+            for chunk in metadata.get("groundingChunks", []):
+                web = chunk.get("web", {})
+                url = web.get("uri", "")
+                if isinstance(url, str) and url.startswith("https://"):
+                    sources[url] = str(web.get("title") or "Nguồn tham khảo")[:160]
+            if not sources or not content.strip():
+                raise FeedbackError("Gemini chưa tìm thấy nguồn đối chiếu. Hãy tra kho hoặc nhập tài liệu.")
+            return {"summary": content[:4800], "sources": sources,
+                    "suggestions": metadata.get("searchEntryPoint", {}).get("renderedContent", "")}
+        draft = json.loads(content)
     except HTTPError as error:
         raise FeedbackError(_http_error_message(error, model)) from error
     except (OSError, HTTPException) as error:
@@ -549,6 +573,15 @@ def ask_gemini(prompt, system=SYSTEM):
         raise FeedbackError("Chưa kết nối được Gemini. Kiểm tra mạng rồi thử lại.") from error
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         raise FeedbackError("Gemini trả về nội dung không hợp lệ. Vui lòng thử lại.") from error
+    if schema is not None:
+        if not isinstance(draft, dict):
+            raise FeedbackError("Chưa nhận được kết quả hợp lệ từ Gemini.")
+        return draft
+    if selection:
+        codes = draft.get("codes") if isinstance(draft, dict) else None
+        if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
+            raise FeedbackError("Mã nhận xét không hợp lệ.")
+        return codes
     if not isinstance(draft, dict) or not all(isinstance(draft.get(k), str) for k in (*LINES, "note")):
         raise FeedbackError("Gemini trả về nội dung không hợp lệ. Vui lòng thử lại.")
     result = {k: draft[k].strip()[:240] for k in LINES}

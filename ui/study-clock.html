@@ -1,0 +1,18 @@
+{% if request.user.is_authenticated %}
+<div class="gdg-clock" data-problem="{{ view.object.pk }}">
+    {% csrf_token %}
+    <strong>Thời gian làm bài · <output>00:00</output></strong>
+    <button type="button" class="button">Tạm dừng</button>
+    <label>Mức hỗ trợ
+        <select>
+            <option value="" disabled selected>Chưa đánh dấu</option>
+            <option value="solo">Tự giải</option>
+            <option value="hint">Được gợi ý</option>
+            <option value="tutor">Gia sư hướng dẫn</option>
+            <option value="solution">Đã xem lời giải</option>
+        </select>
+    </label>
+    <small role="status">Đang kết nối…</small>
+</div>
+<script defer src="{{ static('study-clock.js') }}?v=1"></script>
+{% endif %}

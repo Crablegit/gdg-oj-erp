@@ -82,7 +82,7 @@ def navigation(request):
         entries += [
             ("/students/", "Học sinh", "users", "purple", [("/parents/", "Tra cứu phụ huynh")]),
             ("/tutors/", "Gia sư", "graduation", "green", []),
-            ("/classes/", "Lớp học", "calendar", "blue", schedules),
+            ("/classes/", "Lớp học", "calendar", "blue", schedules + [("/exams/", "Kho đề mục tiêu")]),
             ("/accounting/", "Kế toán", "document", "red", [("/fees/", "Học phí"), ("/salary/", "Thù lao gia sư")]),
         ]
     elif kind == TUTOR:
