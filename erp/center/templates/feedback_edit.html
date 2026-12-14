@@ -41,9 +41,9 @@
 <div class="field"><label for="difficulty">Con còn vướng ở đâu?</label><textarea id="difficulty" name="difficulty" maxlength="240" rows="2">{{ difficulty }}</textarea></div>
 <div class="field"><label for="next_step">Trước buổi tới, con cần làm gì?</label><textarea id="next_step" name="next_step" maxlength="240" rows="2">{{ next_step }}</textarea></div>
 <div class="field"><label for="note">Nhận xét thêm của gia sư</label><textarea id="note" name="tutor_note" maxlength="2000" rows="3">{{ tutor_note }}</textarea></div>
-<div class="field"><label for="ai">Nhận xét của AI</label><textarea id="ai" name="ai_note" maxlength="2000" rows="3">{{ ai_note }}</textarea><small>Phụ huynh thấy mục này trong báo cáo, dưới tiêu đề "Nhận xét của AI". Có thể sửa hoặc xóa trước khi công bố.</small></div>
+<div class="field"><label for="ai">Nhận xét tổng quát</label><textarea id="ai" name="ai_note" maxlength="2000" rows="3">{{ ai_note }}</textarea><small>Phụ huynh thấy mục này trong phần "Nhận xét thêm" của gia sư, không ghi là AI. Hãy đọc, sửa hoặc xóa trước khi công bố.</small></div>
 <div class="actions"><button name="action" value="generate"{% if not has_key %} disabled title="Chưa cấu hình khóa Gemini"{% endif %}>Gợi ý bằng Gemini</button><button class="primary" name="action" value="publish">Công bố {{ label|lower }}</button></div>
 {% if not has_key %}<small>Chưa cấu hình khóa Gemini. Dán khóa vào dòng GEMINI_API_KEY trong tệp .env ở thư mục dự án rồi tải lại trang.</small>{% endif %}
-<small>Khi bấm gợi ý, ERP gửi số liệu học tập trong kỳ và các nhận xét trước sang Gemini, đã thay họ tên bằng "con". Gemini điền ba dòng nhận xét nhanh và mục Nhận xét của AI; nhận xét thêm của gia sư được giữ nguyên.</small>
+<small>Khi bấm gợi ý, ERP gửi số liệu học tập trong kỳ và các nhận xét trước sang Gemini, đã thay họ tên bằng "con". Gemini điền ba dòng nhận xét nhanh và mục Nhận xét tổng quát; nhận xét thêm của gia sư được giữ nguyên.</small>
 </form>{% endif %}
 {% endblock %}

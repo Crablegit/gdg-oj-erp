@@ -25,10 +25,10 @@
             <div><dt>Trước buổi tới, con cần làm gì?</dt><dd>{{ item.next_step }}</dd></div>
           </dl>
           {% endif %}
-          {% if item.tutor_note %}{% if item.achievement %}<details class="practice-info"><summary>Nhận xét thêm</summary>{% endif %}
-            <p class="tutor-note">{{ item.tutor_note|linebreaksbr }}</p>
+          {% if item.tutor_note or item.ai_note %}{% if item.achievement %}<details class="practice-info"><summary>Nhận xét thêm</summary>{% endif %}
+            {% if item.tutor_note %}<p class="tutor-note">{{ item.tutor_note|linebreaksbr }}</p>{% endif %}
+            {% if item.ai_note %}<p class="tutor-note">{{ item.ai_note|linebreaksbr }}</p>{% endif %}
           {% if item.achievement %}</details>{% endif %}{% endif %}
-          {% if item.ai_note %}<details class="practice-info"><summary>Nhận xét của AI</summary><p>{{ item.ai_note|linebreaksbr }}</p></details>{% endif %}
         </article>
       {% endfor %}
       {% if role == 'admin' %}<a href="{% url 'feedback_edit' student.pk %}?period=month&amp;month={{ end|date:'Y-m' }}">Viết nhận xét</a>{% endif %}

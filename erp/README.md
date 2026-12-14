@@ -99,7 +99,7 @@ Trên hồ sơ học sinh, gia sư hoặc quản trị viên chọn **Viết nh�
 
 Không chọn được ngày, tuần hay tháng trong tương lai. Mỗi gia sư có một nhận xét cho mỗi kỳ; công bố lại cùng kỳ thì nội dung cũ được cập nhật.
 
-Bản nháp Gemini ở trang này dựa trên dữ liệu trong đúng kỳ đang chọn: điểm danh và nội dung các buổi, điểm contest, bài về nhà, số ngày luyện và số bài đúng trên OJ so với kỳ liền trước, cùng các nhận xét sau buổi học trong kỳ và nhận xét kỳ trước. Gemini điền ba dòng nhận xét nhanh và ô **Nhận xét của AI**; ô nhận xét riêng của gia sư được giữ nguyên. Nếu kỳ đang chọn chưa có số liệu nào (các buổi chưa điểm danh, chưa có kết quả luyện bài), ERP không gọi Gemini mà nhắc gia sư điểm danh, chọn kỳ khác hoặc tự viết. Nhờ vậy bản nháp không khen chung chung và đỡ tốn lượt gọi.
+Bản nháp Gemini ở trang này dựa trên dữ liệu trong đúng kỳ đang chọn: điểm danh và nội dung các buổi, điểm contest, bài về nhà, số ngày luyện và số bài đúng trên OJ so với kỳ liền trước, cùng các nhận xét sau buổi học trong kỳ và nhận xét kỳ trước. Gemini điền ba dòng nhận xét nhanh và ô **Nhận xét tổng quát**; ô nhận xét riêng của gia sư được giữ nguyên. Phụ huynh thấy ô này trong phần **Nhận xét thêm** của gia sư, không có nhãn AI. Nếu kỳ đang chọn chưa có số liệu nào (các buổi chưa điểm danh, chưa có kết quả luyện bài), ERP không gọi Gemini mà nhắc gia sư điểm danh, chọn kỳ khác hoặc tự viết. Nhờ vậy bản nháp không khen chung chung và đỡ tốn lượt gọi.
 
 Trang **Theo dõi con** hiện nhận xét của kỳ gần nhất, kèm nhãn như "Tuần 07/12 – 13/12/2026". **Báo cáo học tập** liệt kê mọi nhận xét có thời gian giao với khoảng đang xem, mới nhất lên trước. Nhận xét tháng cũ vẫn còn và được xếp vào kỳ tháng. Link cũ dạng `?month=YYYY-MM` vẫn mở đúng trang.
 

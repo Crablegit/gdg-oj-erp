@@ -101,6 +101,16 @@ class PracticeReportTests(TestCase):
         read.return_value = {"profile": 17, "members": {}, "more": False, "rows": []}
         self.assertIsNone(self.client.get(self.url).context["homework_progress"])
 
+    def test_report_shows_gemini_note_as_tutor_note_without_ai_label(self):
+        self.account.delete()
+        author = User.objects.create_user("note-author")
+        self.child.period_feedback.create(author=author, start=date(2026, 12, 1), achievement="Tự viết vòng lặp.",
+                                          tutor_note="Ghi chú gia sư", ai_note="Con tiến bộ rõ về số bài đúng.")
+        response = self.client.get(self.url, {"period": "month", "month": "2026-12"})
+        self.assertContains(response, "Con tiến bộ rõ về số bài đúng.")
+        self.assertContains(response, "Nhận xét thêm")
+        self.assertNotContains(response, "Nhận xét của AI")
+
     def test_report_shows_current_tutor_after_reassignment(self):
         self.account.delete()
         room = self.lesson.classroom
