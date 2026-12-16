@@ -7,7 +7,8 @@ if ($needsPillow) {
     & $python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('PIL') is None)"
     $needsPillow = $LASTEXITCODE -ne 0
 }
-if ($needsPillow -or -not (Test-Path (Join-Path $packages 'django\__init__.py')) -or -not (Test-Path (Join-Path $packages 'waitress\__init__.py'))) {
+$missing = @('django', 'waitress', 'psycopg') | Where-Object { -not (Test-Path (Join-Path $packages "$_\__init__.py")) }
+if ($needsPillow -or $missing) {
     & $python -m pip install --target $packages -r (Join-Path $PSScriptRoot 'erp\requirements.txt')
     if ($LASTEXITCODE -ne 0) { throw 'Không thể cài thư viện ERP.' }
 }

@@ -1,5 +1,6 @@
 import json
 import secrets
+import socket
 from threading import Event, Thread
 
 from django.conf import settings
@@ -7,6 +8,12 @@ from django.contrib.auth.models import User
 from django.core.management import BaseCommand, CommandError, call_command
 from django.core.wsgi import get_wsgi_application
 from django.db import transaction
+
+
+def port_in_use(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(1)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
 
 
 class Command(BaseCommand):
@@ -17,7 +24,15 @@ class Command(BaseCommand):
         parser.add_argument("--init-only", action="store_true")
 
     def handle(self, *args, **opts):
+        # On Windows a second server can bind the same port without an error; both then take requests at
+        # random, and an old copy keeps answering with old code (seen 11/12/2026). Refuse to start instead.
+        if not opts["init_only"] and port_in_use(opts["port"]):
+            raise CommandError(f"Cổng {opts['port']} đang có một ERP khác chạy. Tắt bản đó trước (Ctrl+C trong cửa sổ "
+                               "đang chạy nó), hoặc chạy bản này ở cổng khác bằng --port.")
+        from center.postgres import lock_down_schema, prepare_schema
+        prepare_schema()
         call_command("migrate", interactive=False, verbosity=0)
+        lock_down_schema()
         path = settings.STATE / "first-admin.json"
         with transaction.atomic():
             if not User.objects.exists():

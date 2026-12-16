@@ -1,0 +1,46 @@
+.exam-ui{--ink:#142e58;--muted:#526883;--rule:#dbe4f1;color:var(--ink);line-height:1.55;overflow-wrap:anywhere;text-align:left;min-width:0}
+.exam-work{max-width:1100px;margin:0 auto 60px}
+.exam-ui h1{font-size:clamp(24px,3vw,34px);margin:14px 0}
+.exam-ui h2,.practice-report .exam-home h2{margin:0 0 8px;font-size:21px;letter-spacing:-.025em}
+.exam-ui h3{font-size:16px;margin:18px 0 8px}
+.exam-ui p,.practice-report .exam-ui p{margin:8px 0 14px;line-height:1.6;font-size:15px}
+.exam-ui small,.practice-report .exam-ui small{display:block;color:var(--muted);font-size:13px;line-height:1.55;font-weight:500}
+.exam-card{background:white;border:1px solid var(--rule);padding:clamp(14px,2vw,24px);border-radius:18px;margin:16px 0;scroll-margin-top:110px;min-width:0}
+.exam-ui a{color:#2355bd;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.exam-ui .exam-line,.exam-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.exam-ui .exam-line{padding:12px 0;border-bottom:1px solid var(--rule)}
+.exam-line>div:first-child,.exam-line>details{flex:1 1 225px;min-width:0}
+.exam-actions{justify-content:flex-start;align-items:flex-end}
+.exam-actions label{flex:1 1 175px}
+.exam-actions a{align-self:center}
+.exam-controls,.exam-review,.exam-ui .exam-letter{margin:14px 0;background:#f3f7fe;padding:16px;border-radius:13px}
+.exam-ui .exam-letter{border-left:3px solid #3768d7}
+.exam-ui :is(details,section){scroll-margin-top:110px}
+.exam-ui details{margin:10px 0}
+.exam-ui summary{cursor:pointer;font-weight:700;padding:6px 0;line-height:1.45}
+.exam-ui details[open]>summary{margin-bottom:8px}
+.exam-ui .exam-kicker{display:block;color:#2057bf;font-weight:750;font-size:13px}
+.exam-ui .exam-cta{background:#214fc1;color:white;border-color:#214fc1}
+.exam-ui button{background:white;color:#264f9a;border:1px solid #bdcde9;border-radius:10px;font:inherit;font-size:14px;font-weight:650;padding:10px 14px;cursor:pointer}
+.exam-ui button:disabled{opacity:.55;cursor:not-allowed}
+.exam-ui button:hover{box-shadow:0 3px 12px #1b419322}
+.exam-fields,.exam-metrics,.exam-compare,.exam-tags{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));margin:15px 0}
+.exam-metrics>div,.exam-compare>div{background:#f1f6fc;padding:15px;border-radius:12px;min-width:0}
+.exam-ui .exam-metrics strong{display:block;color:#143779;font-size:22px}
+.exam-ui progress{display:block;accent-color:#167b67;width:100%;height:12px;margin:4px 0}
+.exam-ui .exam-status{border-radius:20px;padding:5px 11px;font-size:13px;font-weight:700;background:#eef1f6;color:#526582}
+.exam-ui .exam-status.ready{color:#116347;background:#e2f6ec}
+.exam-ui .exam-status.practice{color:#8c5206;background:#fff1d3}
+.exam-ui label{display:block;font-size:14px;font-weight:600;min-width:0}
+.exam-ui :is(select,input:not([type=checkbox]),textarea){display:block;width:100%;font:inherit;font-weight:450;background:#fff;border:1px solid #bdcde0;border-radius:9px;padding:10px;margin-top:4px;color:var(--ink);box-sizing:border-box;min-width:0;max-width:100%}
+.exam-ui label.exam-check,.exam-tags label{display:flex;align-items:center;gap:8px}
+.exam-ui input[type=checkbox]{width:17px;height:17px;flex:none}
+.exam-ui .exam-check{margin:15px 0}
+.exam-ui .exam-warning,.exam-ui .errorlist{color:#893c0e;background:#fff1dc;padding:12px 22px;border-radius:10px}
+.exam-part{display:grid;grid-template-columns:minmax(0,1fr) 105px 135px auto;align-items:end;gap:10px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.exam-part details{grid-column:1/-1;margin:0}
+.exam-tags{max-height:230px;overflow:auto}
+.exam-home{margin:18px 0}
+.exam-ui li{margin:6px 0}
+.exam-ui ol{padding-left:24px}
+@media(max-width:680px){.exam-part{grid-template-columns:1fr 1fr}.exam-part label:first-child{grid-column:1/-1}.exam-actions label{flex-basis:100%}.exam-ui .exam-review{padding:10px}.exam-ui .exam-metrics{gap:6px}.exam-ui .exam-metrics>div{padding:10px}.exam-ui .exam-line{gap:8px}}

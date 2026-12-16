@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -202,10 +204,56 @@ class LessonContest(models.Model):
             models.UniqueConstraint(fields=["lesson", "category", "contest_id"], name="unique_lesson_category_contest_id"),
         ]
 
-class MonthlyFeedback(models.Model):
-    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="monthly_feedback")
+class LessonFeedback(models.Model):
+    """Tutor feedback for one student after one lesson. AI may draft it; only the tutor publishes it."""
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="feedback")
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="lesson_feedback")
     author = models.ForeignKey(User, on_delete=models.PROTECT)
-    month = models.DateField()
+    achievement = models.CharField("Con đã làm được gì?", max_length=240, blank=True)
+    difficulty = models.CharField("Con còn vướng ở đâu?", max_length=240, blank=True)
+    next_step = models.CharField("Trước buổi tới, con cần làm gì?", max_length=240, blank=True)
+    tutor_note = models.TextField("Nhận xét thêm", max_length=2000, blank=True)
+    # The six criteria the draft was based on, as shown to the tutor.
+    evidence = models.JSONField(default=dict, blank=True)
+    ai_used = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-lesson__date", "-lesson__start", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["lesson", "student"], name="unique_lesson_feedback")]
+
+
+FEEDBACK_PERIODS = [("day", "Ngày"), ("week", "Tuần"), ("month", "Tháng")]
+
+
+def period_bounds(period, day):
+    """First and last day of the day, the week (Monday to Sunday) or the month that contains `day`."""
+    if period == "day":
+        return day, day
+    if period == "week":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=6)
+    start = day.replace(day=1)
+    return start, (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
+def period_label(period, start):
+    end = period_bounds(period, start)[1]
+    if period == "day":
+        return f"Ngày {start:%d/%m/%Y}"
+    if period == "week":
+        return f"Tuần {start:%d/%m} – {end:%d/%m/%Y}"
+    return f"Tháng {start:%m/%Y}"
+
+
+class StudentFeedback(models.Model):
+    """A tutor's feedback for one student over a day, a week or a month (it was monthly-only before)."""
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="period_feedback")
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    period = models.CharField(max_length=5, choices=FEEDBACK_PERIODS, default="month")
+    # First day of the period: the day itself, the Monday of the week, or the 1st of the month.
+    start = models.DateField()
     achievement = models.CharField("Con đã làm được gì?", max_length=240, blank=True)
     difficulty = models.CharField("Con còn vướng ở đâu?", max_length=240, blank=True)
     next_step = models.CharField("Trước buổi tới, con cần làm gì?", max_length=240, blank=True)
@@ -213,4 +261,121 @@ class MonthlyFeedback(models.Model):
     ai_note = models.TextField(blank=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["student", "author", "month"], name="monthly_feedback_author")]
+        constraints = [models.UniqueConstraint(fields=["student", "author", "period", "start"],
+                                               name="student_feedback_period")]
+
+    @property
+    def end(self):
+        return period_bounds(self.period, self.start)[1]
+
+    @property
+    def label(self):
+        return period_label(self.period, self.start)
+
+
+LEADERBOARD_PERIODS = [("week", "Tuần"), ("month", "Tháng")]
+
+
+class Leaderboard(models.Model):
+    """A class's ranking for one finished week or month, frozen by an admin so that rewards can be given."""
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="leaderboards")
+    period = models.CharField(max_length=5, choices=LEADERBOARD_PERIODS)
+    # First day of the period: the Monday of the week or the 1st of the month.
+    start = models.DateField()
+    finalized_at = models.DateTimeField()
+    finalized_by = models.ForeignKey(User, on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-start", "period"]
+        constraints = [models.UniqueConstraint(fields=["classroom", "period", "start"], name="unique_class_leaderboard")]
+
+
+class LeaderboardEntry(models.Model):
+    board = models.ForeignKey(Leaderboard, on_delete=models.CASCADE, related_name="entries")
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="leaderboard_entries")
+    rank = models.PositiveSmallIntegerField()
+    total = models.FloatField()
+    # Points per component and the counts behind them, as shown to the tutor when the board was frozen.
+    breakdown = models.JSONField(default=dict)
+    rewarded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["rank", "student__name"]
+        constraints = [models.UniqueConstraint(fields=["board", "student"], name="unique_leaderboard_student")]
+
+
+class LearningTopic(models.Model):
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="topics")
+    code = models.CharField(max_length=3)
+    position = models.PositiveSmallIntegerField(default=1)
+    target = models.PositiveSmallIntegerField(default=1200)
+    taught = models.BooleanField(default=False)
+    published = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position", "code"]
+        unique_together = ("classroom", "code")
+
+
+class TopicReview(models.Model):
+    topic = models.ForeignKey(LearningTopic, on_delete=models.CASCADE, related_name="reviews")
+    student = models.ForeignKey(Person, on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    mark = models.PositiveSmallIntegerField(null=True)
+    override = models.CharField(max_length=16, blank=True)
+    reason = models.CharField(max_length=400, blank=True)
+    automatic = models.CharField(max_length=16)
+
+    class Meta:
+        ordering = ["-pk"]
+
+
+class InsightSelection(models.Model):
+    fingerprint = models.CharField(max_length=64, unique=True)
+    codes = models.JSONField()
+
+
+class ExamBlueprint(models.Model):
+    """Reviewed, immutable exam version. Only admins can share versions across classes."""
+    classroom = models.ForeignKey(Classroom, null=True, on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    active = models.BooleanField(default=True)
+    spec = models.JSONField()
+
+
+class ExamGoal(models.Model):
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE)
+    student = models.ForeignKey(Person, on_delete=models.CASCADE)
+    blueprint = models.ForeignKey(ExamBlueprint, on_delete=models.PROTECT)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    primary = models.BooleanField(default=False)
+    active = models.BooleanField(default=True)
+    due = models.DateField(null=True)
+    other = models.DecimalField(max_digits=6, decimal_places=2, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "classroom"], condition=models.Q(active=True, primary=True),
+                                    name="one_primary_exam_per_class"),
+            models.UniqueConstraint(fields=["student", "classroom", "blueprint"], condition=models.Q(active=True),
+                                    name="one_active_goal_per_version"),
+        ]
+
+
+class ExamReport(models.Model):
+    goal = models.ForeignKey(ExamGoal, related_name="reports", on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+    evidence = models.JSONField()
+    feedback = models.TextField(blank=True)
+    ai_used = models.BooleanField(default=False)
+    reviewer = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    published = models.DateTimeField(null=True)
+    month = models.DateField(null=True)
+    current = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["goal", "month"], condition=models.Q(current=True),
+                                               name="one_current_exam_per_month")]

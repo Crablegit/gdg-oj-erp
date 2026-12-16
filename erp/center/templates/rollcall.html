@@ -19,6 +19,7 @@
       <div>
         <strong>{{ mark.student }}</strong>
         {% if role == 'admin' %}<small class="table-secondary">Đơn giá · {{ mark.rate|default_if_none:lesson.rate }} đ</small>{% endif %}
+        {% if mark.status and not lesson.cancelled_at %}{% if role == 'admin' or role == 'tutor' %}<small><a href="{% url 'lesson_feedback' lesson.pk mark.student_id %}">{% if mark.student_id in sent %}Đã gửi nhận xét{% else %}Viết nhận xét{% endif %}</a></small>{% endif %}{% endif %}
       </div>
       {% if can_edit %}
       <label>Trạng thái

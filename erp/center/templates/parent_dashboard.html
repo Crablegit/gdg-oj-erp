@@ -35,12 +35,25 @@
         <span class="parent-icon">{% include "icon.html" with icon="document" %}</span>
         <div>
           <h2 id="parent-feedback-title">Nhận xét gần nhất</h2>
-          {% if feedback_month %}<p class="parent-muted">Tháng {{ feedback_month|date:"m/Y" }}</p>{% endif %}
+          {% if feedback_label %}<p class="parent-muted">{{ feedback_label }}</p>{% endif %}
         </div>
       </div>
+      {% if lesson_feedback %}{% with item=lesson_feedback %}
+      <article class="parent-review">
+        <h3>{{ item.author.person.name|default:"Trung tâm" }}</h3>
+        <p class="parent-muted">Sau buổi {{ item.lesson.date|date:"d/m/Y" }} · {{ item.lesson.classroom.name }}</p>
+        <dl class="parent-feedback-lines">
+          <div><dt>Con đã làm được gì?</dt><dd>{{ item.achievement }}</dd></div>
+          <div class="parent-difficulty"><dt>Con còn vướng ở đâu?</dt><dd>{{ item.difficulty }}</dd></div>
+          <div class="parent-next-step"><dt>Con cần làm gì tiếp?</dt><dd>{{ item.next_step }}</dd></div>
+        </dl>
+        {% if item.tutor_note %}<p class="parent-note">{{ item.tutor_note|linebreaksbr }}</p>{% endif %}
+      </article>
+      {% endwith %}{% endif %}
       {% for item in feedback %}
       <article class="parent-review">
         <h3>{{ item.author.person.name|default:"Trung tâm" }}</h3>
+        {% if lesson_feedback %}<p class="parent-muted">{{ feedback_label }}</p>{% endif %}
         {% if item.achievement or item.difficulty or item.next_step %}
         <dl class="parent-feedback-lines">
           {% if item.achievement %}<div><dt>Con đã làm được gì?</dt><dd>{{ item.achievement }}</dd></div>{% endif %}
@@ -51,7 +64,7 @@
         {% if item.tutor_note %}<p class="parent-note">{{ item.tutor_note|linebreaksbr }}</p>{% endif %}
       </article>
       {% empty %}
-      <p class="parent-muted">Gia sư chưa đăng nhận xét cho con.</p>
+      {% if not lesson_feedback %}<p class="parent-muted">Gia sư chưa đăng nhận xét cho con.</p>{% endif %}
       {% endfor %}
       <a class="button primary parent-action" href="{% url 'practice_report' student.pk %}">Xem báo cáo học tập {% include "icon.html" with icon="right" %}</a>
     </section>

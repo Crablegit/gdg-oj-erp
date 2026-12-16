@@ -6,10 +6,10 @@ import sys
 
 src = Path(__file__).resolve().parent
 site = Path(sys.argv[1])
-for filename in ('home.html', 'gdg-register.html', 'site-logo-fragment.html', 'catalog-search.html',
+for filename in ('study-clock.html', 'home.html', 'gdg-register.html', 'site-logo-fragment.html', 'catalog-search.html',
                  'catalog-meta.html', 'gdg-entry-hero.html', 'gdg-theme-switch.html'):
     copyfile(src / filename, site / 'templates' / filename)
-for filename in ('gdg.css', 'gdg.js', 'gdg.svg'):
+for filename in ('study-clock.js', 'gdg.css', 'gdg.js', 'gdg.svg'):
     copyfile(src / filename, site / 'resources' / filename)
 for filename in ('gdg-mark.svg', 'icons.svg', 'gdg-theme.css', 'gdg-glass.js', 'archivo.css', 'archivo-vi.woff2',
                  'archivo-latin.woff2', 'archivo-latin-ext.woff2', 'LICENSE-Archivo.txt', 'LICENSE-Lucide.txt'):
@@ -56,7 +56,11 @@ patch_file('templates/problem/problem.html', [
      """{% block info_float %}
     {% with catalog_detail=true %}{% include "catalog-meta.html" %}{% endwith %}"""),
 ])
+patch_file('templates/problem/problem.html', [
+    ('{% include "catalog-meta.html" %}{% endwith %}', '{% include "catalog-meta.html" %}{% endwith %}\n    {% include "study-clock.html" %}'),
+])
 patch_file('templates/problem/submit.html', [
+    ('{% block body %}', '{% block body %}\n    {% include "study-clock.html" %}'),
     ('                    editor.focus();',
      "                    if (!matchMedia('(pointer: coarse)').matches) editor.focus();"),
 ])
@@ -99,7 +103,7 @@ for legacy in ('<link rel="stylesheet" href="{{ static(\'gdg.css\') }}">\n',
                '    <link rel="stylesheet" href="{{ static(\'gdg-theme.css\') }}">\n',
                '<a class="gdg-mobile" href="{{ url(\'home\') }}">{% include "site-logo-fragment.html" %}</a>\n        '):
     markup = markup.replace(legacy, '')
-for filename, version in (('gdg.css', 10), ('gdg-theme.css', 4), ('gdg.js', 2)):
+for filename, version in (('gdg.css', 11), ('gdg-theme.css', 4), ('gdg.js', 2)):
     asset = f"{{{{ static('{filename}') }}}}"
     markup = re.sub(re.escape(asset) + r'\?v=\d+', f'{asset}?v={version}', markup)
 markup = re.sub(r'(<meta name="theme-color" content=")[^"]+', r'\g<1>#f5f7fb', markup)
@@ -122,7 +126,7 @@ changes = [
     {% block media %}{% endblock %}'''),
     ('</head>', '''
     <link rel="stylesheet" href="{{ static('archivo.css') }}">
-    <link rel="stylesheet" href="{{ static('gdg.css') }}?v=10">
+    <link rel="stylesheet" href="{{ static('gdg.css') }}?v=11">
     <script src="{{ static('gdg.js') }}?v=2"></script>
 </head>'''),
     ('in mptt_tree(nav_bar) recursive', "in mptt_tree(nav_bar) if node.key != 'about' recursive"),

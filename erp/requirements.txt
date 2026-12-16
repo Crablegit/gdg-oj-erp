@@ -2,3 +2,4 @@ Django==5.2.20
 waitress==3.0.2
 tzdata>=2024.1
 Pillow>=12
+psycopg[binary]==3.3.10

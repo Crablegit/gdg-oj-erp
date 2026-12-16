@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'class_detail' classroom.pk %}">← {{ classroom.name }}</a>
+<header class="heading">
+  <div><h1>Bảng xếp hạng</h1>
+    <p>{{ classroom.name }} · {{ label }}
+      {% if board %}<span class="badge good">Đã chốt</span>{% else %}<span class="badge">Tạm tính</span>{% endif %}</p></div>
+  <form method="get" class="toolbar" aria-label="Chọn kỳ xếp hạng">
+    <nav class="tabs leaderboard-periods" aria-label="Loại kỳ">
+      {% for key,name in periods.items %}<a href="?period={{ key }}&amp;day={{ start|date:'Y-m-d' }}"{% if key == period %} aria-current="page"{% endif %}>Theo {{ name|lower }}</a>{% endfor %}
+    </nav>
+    <a class="button button-sm" href="?period={{ period }}&amp;day={{ previous }}">← Kỳ trước</a>
+    {% if next %}<a class="button button-sm" href="?period={{ period }}&amp;day={{ next }}">Kỳ sau →</a>{% endif %}
+  </form>
+</header>
+
+{% if board %}
+<p class="notice">Chốt lúc {{ board.finalized_at|date:"H:i · d/m/Y" }} bởi {{ board.finalized_by.get_username }}. Điểm trong bảng không đổi dù dữ liệu OJ thay đổi sau đó.</p>
+{% elif finished %}
+<p class="notice">Kỳ này đã kết thúc nhưng chưa được chốt. Điểm đang được tính lại từ dữ liệu hiện tại.</p>
+{% else %}
+<p class="notice">Kỳ đang diễn ra ({{ start|date:"d/m" }} – {{ end|date:"d/m/Y" }}). Điểm tạm tính, cập nhật khoảng 2 phút một lần.</p>
+{% endif %}
+
+<section class="panel" aria-labelledby="ranking-title">
+  <div class="panel-head"><h2 id="ranking-title">Thứ hạng</h2>
+    {% if role == 'admin' %}<form method="post" class="actions">{% csrf_token %}
+      {% if board %}<button name="action" value="reopen" class="danger-button">Mở lại kỳ</button>
+      {% elif finished %}<button name="action" value="finalize" class="primary">Chốt kỳ và ghi nhận top 3</button>{% endif %}
+    </form>{% endif %}
+  </div>
+  <div class="scroll portal-table" tabindex="0" aria-label="Bảng xếp hạng {{ label }}"><table>
+    <thead><tr><th scope="col">Hạng</th><th scope="col">Học sinh</th><th scope="col">Tổng điểm</th>
+      {% if detailed %}{% for name in components %}<th scope="col">{{ name }}</th>{% endfor %}<th scope="col">Ghi chú</th>{% endif %}
+      {% if board and role == 'admin' %}<th scope="col">Phần thưởng</th>{% endif %}</tr></thead>
+    <tbody>{% for row in rows %}
+      <tr{% if row.mine %} class="leaderboard-mine"{% endif %}>
+        <td>{% if row.rank <= 3 %}<span class="badge good">Hạng {{ row.rank }}</span>{% else %}{{ row.rank }}{% endif %}</td>
+        <td>{% if detailed %}<a href="{% url 'person_profile' 'students' row.student.pk %}">{{ row.student.name }}</a>{% else %}{{ row.student.name }}{% endif %}{% if row.mine %} <span class="badge outline">{% if role == 'student' %}Bạn{% else %}Con{% endif %}</span>{% endif %}</td>
+        <td><strong>{{ row.total|floatformat:1 }}</strong></td>
+        {% if detailed %}
+        {% with b=row.breakdown %}
+        <td>{{ b.problems|floatformat:1 }}<br><small>{{ b.solved }} bài · {{ b.wrong }} lần sai</small></td>
+        <td>{{ b.homework|floatformat:1 }}<br><small>{{ b.homework_fast }} sớm · {{ b.homework_on_time }} đúng hạn</small></td>
+        <td>{{ b.attendance|floatformat:1 }}<br><small>{{ b.lessons }} buổi</small></td>
+        <td>{{ b.practice|floatformat:1 }}<br><small>{{ b.days }} ngày</small></td>
+        <td>{{ b.contest|floatformat:1 }}</td>
+        <td>{{ b.level_up|floatformat:1 }}<br><small>{{ b.level_ups }} lần</small></td>
+        <td>{{ b.note|default:"—" }}</td>
+        {% endwith %}
+        {% endif %}
+        {% if board and role == 'admin' %}<td>{% if row.rank <= 3 %}<form method="post">{% csrf_token %}<input type="hidden" name="entry" value="{{ row.entry.pk }}">
+          {% if row.entry.rewarded_at %}<span class="badge good">Đã trao {{ row.entry.rewarded_at|date:"d/m" }}</span> <button class="button-sm" name="action" value="reward">Bỏ đánh dấu</button>
+          {% else %}<button class="button-sm primary" name="action" value="reward">Đánh dấu đã trao</button>{% endif %}
+        </form>{% else %}—{% endif %}</td>{% endif %}
+      </tr>
+    {% empty %}<tr><td colspan="{% if detailed %}10{% else %}3{% endif %}" class="empty">Lớp chưa có học sinh trong kỳ này.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<details class="panel leaderboard-rules-panel" open>
+  <summary><strong>Cách tính điểm</strong></summary>
+  <dl class="leaderboard-rules">{% for name,text in rules %}<dt>{{ name }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
+</details>
+{% endblock %}

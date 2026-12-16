@@ -2,10 +2,13 @@
 .venv/
 .env
 .env.*
+!.env.example
 __pycache__/
 *.sqlite3
 *.sqlite3-*
 *.sql
+# Fake demo data only (no real records); other SQL dumps stay ignored.
+!supabase/fake_students.sql
 *.key
 *.token
 *.passphrase

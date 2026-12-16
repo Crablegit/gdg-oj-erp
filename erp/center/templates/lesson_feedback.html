@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'rollcall' lesson.pk %}">← Buổi học</a>
+<header class="heading"><div><h1>Nhận xét sau buổi học</h1>
+  <p>{{ student.name }} · {{ lesson.classroom.name }} · {{ lesson.date|date:"d/m/Y" }} · {{ mark.get_status_display }}</p></div></header>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p class="notice" role="status">{{ saved }}</p>{% endif %}
+
+<section class="panel">
+  <div class="panel-head"><h2>Dữ liệu của con</h2><span>Gemini chỉ dựa trên bảng này</span></div>
+  {% if evidence.partial %}<p class="notice">Dữ liệu OJ chưa đầy đủ. Bản nháp sẽ nêu rõ phần còn thiếu.</p>{% endif %}
+  <div class="scroll portal-table" tabindex="0" aria-label="Tiêu chí nhận xét"><table>
+    <thead><tr><th scope="col">Tiêu chí</th><th scope="col">Mức</th><th scope="col">Số liệu</th></tr></thead>
+    <tbody>{% for key, item in evidence.criteria.items %}<tr>
+      <td>{{ item.label }}</td><td><span class="badge">{{ item.level_label }}</span></td><td>{{ item.text }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if evidence.documents %}<p><small>Tài liệu trung tâm gửi kèm: {% for item in evidence.documents %}{{ item.source }} › {{ item.heading }}{% if not forloop.last %}; {% endif %}{% endfor %}</small></p>{% endif %}
+</section>
+
+<form method="post" class="panel form-card">
+  {% csrf_token %}<input type="hidden" name="ai_used" value="{% if ai_used %}1{% else %}0{% endif %}">
+  <div class="panel-head"><h2>Nhận xét gửi phụ huynh</h2>
+    {% if record.published_at %}<span>Đã gửi lúc {{ record.published_at|date:"H:i · d/m/Y" }}</span>{% elif record %}<span>Bản nháp</span>{% endif %}</div>
+  {% if ai_used %}<p class="notice">Nội dung có phần do Gemini gợi ý. Hãy đọc và sửa cho đúng với con trước khi gửi.</p>{% endif %}
+  <div class="field"><label for="achievement">Con đã làm được gì?</label><textarea id="achievement" name="achievement" maxlength="240" rows="2">{{ fields.achievement }}</textarea></div>
+  <div class="field"><label for="difficulty">Con còn vướng ở đâu?</label><textarea id="difficulty" name="difficulty" maxlength="240" rows="2">{{ fields.difficulty }}</textarea></div>
+  <div class="field"><label for="next_step">Trước buổi tới, con cần làm gì?</label><textarea id="next_step" name="next_step" maxlength="240" rows="2">{{ fields.next_step }}</textarea></div>
+  <div class="field"><label for="tutor_note">Nhận xét thêm</label><textarea id="tutor_note" name="tutor_note" maxlength="2000" rows="3">{{ fields.tutor_note }}</textarea></div>
+  <div class="actions">
+    <button name="action" value="generate"{% if not has_key %} disabled title="Chưa cấu hình khóa Gemini"{% endif %}>Gợi ý bằng Gemini</button>
+    <button name="action" value="save">{% if record.published_at %}Lưu thay đổi{% else %}Lưu nháp{% endif %}</button>
+    {% if not record.published_at %}<button class="primary" name="action" value="publish">Gửi phụ huynh</button>{% endif %}
+  </div>
+  {% if not has_key %}<small>Chưa cấu hình khóa Gemini. Dán khóa vào dòng GEMINI_API_KEY trong tệp .env ở thư mục dự án rồi tải lại trang. Bạn vẫn có thể tự viết và gửi nhận xét.</small>{% endif %}
+  <small>Khi bấm gợi ý, ERP gửi bảng số liệu trên và nhận xét cũ sang Gemini, đã thay họ tên bằng "con". Không gửi số điện thoại hay email.</small>
+</form>
+{% endblock %}

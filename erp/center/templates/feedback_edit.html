@@ -2,17 +2,48 @@
 {% block content %}
 <a class="back" href="{% url 'person_profile' 'students' student.pk %}">← Hồ sơ học sinh</a>
 <header class="heading"><div><h1>Nhận xét học tập</h1><p>{{ student.name }}</p></div></header>
-<form method="get" class="panel form-card"><div class="field"><label for="month">Tháng nhận xét</label><input id="month" type="month" name="month" value="{{ month|date:'Y-m' }}" required></div><button>Xem tháng</button></form>
+<nav class="tabs" aria-label="Kỳ nhận xét">
+  {% for code, name in periods %}<a href="?period={{ code }}{% if day %}{% if code == 'month' %}&amp;month={{ day|date:'Y-m' }}{% else %}&amp;date={{ day|date:'Y-m-d' }}{% endif %}{% endif %}"{% if period == code %} aria-current="page"{% endif %}>Theo {{ name|lower }}</a>{% endfor %}
+</nav>
+<form method="get" class="panel form-card">
+  <input type="hidden" name="period" value="{{ period }}">
+  {% if period == "month" %}
+  <div class="field"><label for="month">Tháng nhận xét</label><input id="month" type="month" name="month" value="{{ start|date:'Y-m' }}" max="{{ today|date:'Y-m' }}" required></div>
+  <button>Xem tháng</button>
+  {% else %}
+  <div class="field"><label for="date">{% if period == "week" %}Chọn một ngày bất kỳ trong tuần cần nhận xét{% else %}Ngày nhận xét{% endif %}</label><input id="date" type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+    {% if period == "week" and start %}<small>Tuần đang chọn: thứ Hai {{ start|date:"d/m" }} đến Chủ nhật {{ end|date:"d/m/Y" }}</small>{% endif %}</div>
+  <button>Xem {% if period == "week" %}tuần{% else %}ngày{% endif %}</button>
+  {% endif %}
+</form>
 {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
-{% if saved %}<p class="notice">Đã công bố nhận xét.</p>{% endif %}
-{% if month %}<form method="post" class="panel form-card">{% csrf_token %}
-<input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
+{% if saved %}<p class="notice">Đã công bố nhận xét {{ label|lower }}.</p>{% endif %}
+{% if evidence %}
+<section class="panel">
+  <div class="panel-head"><h2>Dữ liệu Gemini đã dùng</h2><span>{{ label }}, tính đến {{ evidence.last|date:"d/m/Y" }}</span></div>
+  {% if evidence.partial %}<p class="notice">Dữ liệu OJ chưa đầy đủ. Bản nháp đã được dặn viết thận trọng.</p>{% endif %}
+  <div class="scroll portal-table" tabindex="0" aria-label="Dữ liệu trong kỳ"><table>
+    <thead><tr><th scope="col">Tiêu chí</th><th scope="col">Mức</th><th scope="col">Số liệu</th></tr></thead>
+    <tbody>{% for key, item in evidence.criteria.items %}<tr>
+      <td>{{ item.label }}</td><td><span class="badge">{{ item.level_label }}</span></td><td>{{ item.text }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if evidence.documents %}<p><small>Tài liệu trung tâm gửi kèm: {% for item in evidence.documents %}{{ item.source }} › {{ item.heading }}{% if not forloop.last %}; {% endif %}{% endfor %}</small></p>{% endif %}
+</section>
+<p class="notice" role="status">Gemini đã điền bản nháp bên dưới. Hãy đọc và sửa cho đúng với con trước khi công bố.</p>
+{% endif %}
+{% if start %}<form method="post" class="panel form-card">{% csrf_token %}
+<input type="hidden" name="period" value="{{ period }}">
+{% if period == "month" %}<input type="hidden" name="month" value="{{ start|date:'Y-m' }}">{% else %}<input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">{% endif %}
 <h2>Nhận xét nhanh cho phụ huynh</h2>
-<p>Mỗi mục viết một câu ngắn. Nếu con đã tiến bộ so với tháng trước, hãy nêu một việc cụ thể con đã tự làm được.</p>
+<p>{{ label }}. Mỗi mục viết một câu ngắn. Nếu con đã tiến bộ so với kỳ trước, hãy nêu một việc cụ thể con đã tự làm được.</p>
 <div class="field"><label for="achievement">Con đã làm được gì?</label><textarea id="achievement" name="achievement" maxlength="240" rows="2">{{ achievement }}</textarea></div>
 <div class="field"><label for="difficulty">Con còn vướng ở đâu?</label><textarea id="difficulty" name="difficulty" maxlength="240" rows="2">{{ difficulty }}</textarea></div>
 <div class="field"><label for="next_step">Trước buổi tới, con cần làm gì?</label><textarea id="next_step" name="next_step" maxlength="240" rows="2">{{ next_step }}</textarea></div>
 <div class="field"><label for="note">Nhận xét thêm của gia sư</label><textarea id="note" name="tutor_note" maxlength="2000" rows="3">{{ tutor_note }}</textarea></div>
-<div class="field"><label for="ai">Nhận xét của AI</label><textarea id="ai" name="ai_note" maxlength="2000" rows="3">{{ ai_note }}</textarea></div>
-<div class="actions"><button name="action" value="generate">Tạo bản nháp AI</button><button class="primary" name="action" value="publish">Công bố tháng {{ month|date:"m/Y" }}</button></div></form>{% endif %}
+<div class="field"><label for="ai">Nhận xét tổng quát</label><textarea id="ai" name="ai_note" maxlength="2000" rows="3">{{ ai_note }}</textarea><small>Phụ huynh thấy mục này trong phần "Nhận xét thêm" của gia sư, không ghi là AI. Hãy đọc, sửa hoặc xóa trước khi công bố.</small></div>
+<div class="actions"><button name="action" value="generate"{% if not has_key %} disabled title="Chưa cấu hình khóa Gemini"{% endif %}>Gợi ý bằng Gemini</button><button class="primary" name="action" value="publish">Công bố {{ label|lower }}</button></div>
+{% if not has_key %}<small>Chưa cấu hình khóa Gemini. Dán khóa vào dòng GEMINI_API_KEY trong tệp .env ở thư mục dự án rồi tải lại trang.</small>{% endif %}
+<small>Khi bấm gợi ý, ERP gửi số liệu học tập trong kỳ và các nhận xét trước sang Gemini, đã thay họ tên bằng "con". Gemini điền ba dòng nhận xét nhanh và mục Nhận xét tổng quát; nhận xét thêm của gia sư được giữ nguyên.</small>
+</form>{% endif %}
 {% endblock %}
